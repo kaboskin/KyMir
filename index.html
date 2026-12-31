@@ -1,0 +1,3424 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Новая программа — КуМир</title>
+<style>
+  :root {
+    --chrome: #f0f0f0;
+    --chrome-2: #e6e6e6;
+    --chrome-title: #e4e8ee;
+    --surface: #ffffff;
+    --border: #b8b8b8;
+    --border-soft: #d4d4d4;
+    --editor-focus: #2b7cd3;
+    --text: #111111;
+    --text-muted: #555555;
+    --accent: #1e62b5;
+    --accent-soft: #dceafa;
+    --run: #15803d;
+    --stop: #c62828;
+    --warn: #8a5a00;
+    --warn-bg: #fff8e1;
+    --editor-bg: #ffffff;
+    --gutter-bg: #f3f3f3;
+    --gutter-text: #787878;
+    --margin-bg: #fafcff;
+    --margin-border: #c5d4e8;
+    --margin-text: #355175;
+    --line-active: #eef4fc;
+    --line-exec: #dcfce7;
+    --line-error: #ffe4e6;
+    /* Classic KuMir 2.1 syntax colors */
+    --syn-kw: #000000;
+    --syn-type: #000080;
+    --syn-const: #6a1b9a;
+    --syn-cmd: #800000;
+    --syn-str: #006e1e;
+    --syn-num: #0055aa;
+    --syn-comment: #668866;
+    --font-ui: "Segoe UI", "MS Shell Dlg 2", Tahoma, system-ui, sans-serif;
+    --font-mono: "Courier New", "Consolas", "Liberation Mono", monospace;
+    --editor-fs: 16px;
+    --editor-lh: 24px;
+  }
+
+  [data-theme="dark"] {
+    --chrome: #1f232b;
+    --chrome-2: #272c36;
+    --chrome-title: #2c3340;
+    --surface: #181b22;
+    --border: #3d4554;
+    --border-soft: #303744;
+    --editor-focus: #5b92ff;
+    --text: #e6eaf2;
+    --text-muted: #9aa3b2;
+    --accent: #6ea1ff;
+    --accent-soft: #22324f;
+    --run: #4ade80;
+    --stop: #f87171;
+    --warn: #fbbf24;
+    --warn-bg: #3b2d12;
+    --editor-bg: #161920;
+    --gutter-bg: #1d212a;
+    --gutter-text: #6c7689;
+    --margin-bg: #1a1e26;
+    --margin-border: #313b4f;
+    --margin-text: #94a8c7;
+    --line-active: #202838;
+    --line-exec: #193826;
+    --line-error: #402022;
+    --syn-kw: #e5e9f0;
+    --syn-type: #7aa7ff;
+    --syn-const: #c586c0;
+    --syn-cmd: #f29c79;
+    --syn-str: #98c379;
+    --syn-num: #d19a66;
+    --syn-comment: #6c886c;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    font-family: var(--font-ui);
+    background: var(--chrome);
+    color: var(--text);
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Classic KuMir 2.1 Menu Bar */
+  .menubar {
+    display: flex;
+    align-items: center;
+    background: var(--chrome);
+    border-bottom: 1px solid var(--border-soft);
+    padding: 0 4px;
+    height: 28px;
+    user-select: none;
+    flex-shrink: 0;
+    z-index: 40;
+  }
+  .menu-item { position: relative; }
+  .menu-trigger {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    padding: 2px 7px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    height: 25px;
+    line-height: 19px;
+  }
+  .menu-trigger:hover, .menu-item.open > .menu-trigger {
+    background: var(--accent-soft);
+    border-color: var(--editor-focus);
+  }
+  .menu-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 230px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: 2px 3px 10px rgba(0,0,0,0.18);
+    padding: 2px 0;
+    z-index: 120;
+  }
+  .menu-item.open > .menu-dropdown { display: block; }
+  .menu-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    padding: 4px 12px;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    gap: 14px;
+  }
+  .menu-opt:hover { background: var(--accent-soft); color: var(--text); }
+  .menu-opt .kbd { color: var(--text-muted); font-size: 11px; }
+  .menu-sep { height: 1px; background: var(--border-soft); margin: 3px 4px; }
+  .menu-subhead {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 4px 12px 2px;
+  }
+
+  /* Classic KuMir 2.1 Icon Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    background: linear-gradient(to bottom, var(--chrome), var(--chrome-2));
+    border-bottom: 1px solid var(--border);
+    padding: 2px 5px;
+    height: 32px;
+    flex-shrink: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    border-radius: 2px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .tb-btn:hover:not(:disabled) {
+    background: var(--accent-soft);
+    border-color: var(--editor-focus);
+  }
+  .tb-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .tb-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--editor-focus);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.12);
+  }
+  .tb-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+  .tb-btn.text-btn {
+    padding: 0 7px;
+    border-color: var(--border-soft);
+    background: var(--surface);
+    height: 22px;
+  }
+  .tb-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+    margin: 0 4px;
+    flex-shrink: 0;
+  }
+  .tb-spacer { flex: 1; }
+  .tb-speed {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin: 0 4px;
+  }
+  .tb-speed input[type="range"] { width: 64px; accent-color: var(--editor-focus); cursor: pointer; }
+
+  /* Main 2-panel Workspace (uncluttered!) */
+  .main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    padding: 3px;
+    gap: 0;
+    background: var(--chrome-2);
+    overflow: hidden;
+  }
+
+  .left-pane {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 54%;
+    min-width: 260px;
+    min-height: 0;
+  }
+
+  /* Iconic blue-bordered KuMir editor frame */
+  .editor-frame {
+    display: flex;
+    flex: 1;
+    min-height: 120px;
+    background: var(--editor-bg);
+    border: 2px solid var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+  .editor-frame.focused {
+    border-color: var(--editor-focus);
+  }
+
+  .editor-gutter {
+    width: 38px;
+    background: var(--gutter-bg);
+    border-right: 1px solid var(--border-soft);
+    padding: 6px 0;
+    font-family: var(--font-mono);
+    font-size: var(--editor-fs);
+    line-height: var(--editor-lh);
+    color: var(--gutter-text);
+    text-align: right;
+    user-select: none;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .gutter-line {
+    padding-right: 6px;
+    height: var(--editor-lh);
+    position: relative;
+    cursor: pointer;
+  }
+  .gutter-line.active { background: var(--line-active); color: var(--text); font-weight: 700; }
+  .gutter-line.exec { background: var(--line-exec); color: var(--run); font-weight: 700; }
+  .gutter-line.err { background: var(--line-error); color: var(--stop); font-weight: 700; }
+  .gutter-line.bp::before {
+    content: "";
+    position: absolute;
+    left: 4px; top: 8px;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: #d32f2f;
+  }
+
+  .editor-code-area {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+  }
+  .editor-highlights, .editor-input {
+    margin: 0;
+    padding: 6px 10px;
+    font-family: var(--font-mono);
+    font-size: var(--editor-fs);
+    line-height: var(--editor-lh);
+    tab-size: 2;
+    white-space: pre;
+    word-wrap: normal;
+    border: none;
+    outline: none;
+    width: 100%;
+    min-height: 100%;
+  }
+  .editor-highlights {
+    position: absolute;
+    top: 0; left: 0;
+    pointer-events: none;
+    color: var(--text);
+    z-index: 1;
+    overflow: hidden;
+  }
+  .hl-line {
+    min-height: var(--editor-lh);
+    display: block;
+    margin: 0 -10px;
+    padding: 0 10px;
+  }
+  .hl-line.active { background: var(--line-active); }
+  .hl-line.exec { background: var(--line-exec); }
+  .hl-line.err { background: var(--line-error); }
+  .editor-input {
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    color: transparent;
+    caret-color: var(--text);
+    resize: none;
+    overflow: hidden;
+    display: block;
+  }
+  .editor-input::selection { background: rgba(43, 124, 211, 0.25); }
+
+  /* Iconic KuMir right margin (поле значений/ошибок) */
+  .editor-margin {
+    width: 145px;
+    background: var(--margin-bg);
+    border-left: 1px dashed var(--margin-border);
+    padding: 6px 6px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: var(--editor-lh);
+    color: var(--margin-text);
+    overflow: hidden;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .margin-line { height: var(--editor-lh); overflow: hidden; text-overflow: ellipsis; }
+  .margin-line.err { color: var(--stop); font-weight: 700; }
+  .margin-line.val { color: var(--accent); }
+  .margin-line.out { color: var(--run); }
+
+  .resizer-v {
+    width: 5px;
+    cursor: col-resize;
+    flex-shrink: 0;
+    background: transparent;
+  }
+  .resizer-v:hover, .resizer-v.dragging { background: var(--editor-focus); opacity: 0.45; }
+
+  .resizer-h {
+    height: 4px;
+    cursor: row-resize;
+    flex-shrink: 0;
+    background: transparent;
+  }
+  .resizer-h:hover, .resizer-h.dragging { background: var(--editor-focus); opacity: 0.45; }
+
+  /* Collapsible bottom drawer (Область ввода/вывода F12) */
+  .bottom-pane {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    height: 28px;
+    overflow: hidden;
+    transition: none;
+  }
+  .bottom-pane.expanded {
+    height: 155px;
+    min-height: 75px;
+  }
+  .drawer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(to bottom, var(--chrome-title), var(--chrome));
+    border-bottom: 1px solid var(--border-soft);
+    height: 26px;
+    padding: 0 6px;
+    flex-shrink: 0;
+    gap: 4px;
+    user-select: none;
+  }
+  .drawer-tabs {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    gap: 1px;
+  }
+  .dtab {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    height: 100%;
+    padding: 0 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dtab:hover { color: var(--text); }
+  .dtab.active {
+    color: var(--text);
+    font-weight: 600;
+    border-bottom-color: var(--editor-focus);
+  }
+  .drawer-preview {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    text-align: right;
+    padding-right: 4px;
+  }
+  .badge {
+    font-size: 10px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: #fee2e2;
+    color: var(--stop);
+    font-weight: 700;
+  }
+  .tab-panel {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 5px 8px;
+  }
+  .tab-panel.active { display: flex; flex-direction: column; }
+
+  .console-out {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    flex: 1;
+    overflow: auto;
+  }
+  .con-sys { color: var(--text-muted); font-style: italic; }
+  .con-out { color: var(--text); }
+  .con-err { color: var(--stop); font-weight: 700; }
+  .con-ok { color: var(--run); font-weight: 600; }
+  .con-in-echo { color: var(--accent); font-weight: 700; }
+  .console-input-row {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--border-soft);
+  }
+  .console-input-row.active { display: flex; }
+  .console-input-row label { font-family: var(--font-mono); color: var(--accent); font-weight: 700; }
+  .console-input-row input {
+    flex: 1;
+    background: var(--editor-bg);
+    border: 1px solid var(--editor-focus);
+    padding: 3px 6px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    outline: none;
+  }
+
+  .var-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 13px; }
+  .var-table th, .var-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--border-soft); }
+  .var-table th { font-family: var(--font-ui); font-size: 11px; color: var(--text-muted); background: var(--chrome); position: sticky; top: 0; }
+  .var-table td.val { color: var(--accent); font-weight: 700; }
+  .var-table td.typ { color: var(--syn-type); }
+
+  .err-item { display: flex; gap: 6px; padding: 4px 6px; cursor: pointer; border-bottom: 1px solid var(--border-soft); font-size: 13px; }
+  .err-item:hover { background: var(--line-error); }
+  .err-line { font-family: var(--font-mono); color: var(--stop); font-weight: 700; white-space: nowrap; }
+  .fix-card {
+    background: var(--chrome);
+    border-left: 3px solid var(--editor-focus);
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .fix-card-title { font-weight: 700; color: var(--stop); margin-bottom: 4px; }
+  .fix-card-tip { margin: 4px 0; color: var(--text); }
+  .fix-card pre {
+    background: var(--editor-bg);
+    border: 1px solid var(--border-soft);
+    padding: 6px 8px;
+    margin: 5px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    overflow-x: auto;
+  }
+
+  /* Right Panel: Single Clean Classic KuMir Executor Window */
+  .right-pane {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 46%;
+    min-width: 260px;
+    min-height: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .exec-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(to bottom, var(--chrome-title), var(--chrome));
+    border-bottom: 1px solid var(--border);
+    height: 24px;
+    padding: 0 6px;
+    font-weight: 600;
+    font-size: 12px;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+  .exec-switch {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    height: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .etab {
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    color: var(--text-muted);
+    padding: 2px 7px;
+    height: 21px;
+    margin-top: 3px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .etab:hover { color: var(--text); }
+  .etab.active {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 700;
+    border-color: var(--border);
+    border-bottom: 1px solid var(--surface);
+    position: relative;
+    top: 1px;
+  }
+
+  .exec-view { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  .exec-view.active { display: flex; }
+
+  .exec-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px 6px;
+    background: var(--chrome);
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 11.5px;
+  }
+  .exec-toolbar select, .exec-toolbar input[type="number"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 1px 4px;
+    font-size: 11.5px;
+    font-family: inherit;
+    height: 22px;
+  }
+  .exec-toolbar input[type="number"] { width: 42px; }
+
+  .edit-hint {
+    padding: 3px 8px;
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: 11px;
+    border-bottom: 1px solid var(--border-soft);
+    display: none;
+  }
+  .edit-hint.active { display: block; }
+
+  .canvas-stage {
+    position: relative;
+    flex: 1;
+    min-height: 160px;
+    background: var(--editor-bg);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .robot-stage-bg {
+    background: #0d5e13;
+  }
+  [data-theme="dark"] .robot-stage-bg {
+    background: #0b330f;
+  }
+  .canvas-stage canvas { display: block; max-width: 100%; max-height: 100%; }
+
+  .exec-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 8px;
+    background: var(--chrome);
+    border-top: 1px solid var(--border-soft);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 20px;
+  }
+
+  /* Authentic KuMir 2.1 Bottom Status Bar */
+  .statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 26px;
+    background: var(--chrome);
+    border-top: 1px solid var(--border);
+    padding: 0 6px;
+    font-size: 12.5px;
+    color: var(--text);
+    flex-shrink: 0;
+    gap: 8px;
+    user-select: none;
+  }
+  .st-group { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .st-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px;
+    border-left: 1px solid var(--border-soft);
+    height: 16px;
+  }
+  .st-cell:first-child { border-left: none; padding-left: 2px; }
+  .st-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--run);
+    display: inline-block;
+  }
+  .st-dot.running { background: #e69500; }
+  .st-dot.error { background: var(--stop); }
+  .st-dot.paused { background: var(--editor-focus); }
+  .st-icon-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    padding: 1px 4px;
+    cursor: pointer;
+    height: 19px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .st-icon-btn:hover, .st-icon-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--editor-focus);
+  }
+  .st-kbd {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 0 4px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.42);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.3);
+    width: 100%;
+    max-width: 740px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-sm { max-width: 420px; }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: var(--chrome-title);
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+  .modal-body { padding: 12px 14px; overflow: auto; line-height: 1.5; font-size: 12.5px; }
+  .modal-body h3 { margin: 12px 0 4px; font-size: 12.5px; color: var(--accent); }
+  .modal-body h3:first-child { margin-top: 0; }
+  .modal-body pre {
+    background: var(--chrome);
+    border: 1px solid var(--border-soft);
+    padding: 6px 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    overflow-x: auto;
+    margin: 4px 0;
+  }
+  .modal-body code {
+    font-family: var(--font-mono);
+    background: var(--chrome);
+    padding: 0 3px;
+    font-size: 12px;
+  }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border-soft);
+    background: var(--chrome);
+  }
+  .form-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .form-row label { width: 95px; }
+  .form-row input {
+    flex: 1; padding: 4px 6px;
+    border: 1px solid var(--border);
+    background: var(--editor-bg);
+    color: var(--text);
+    font-family: inherit;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 30px; right: 12px;
+    background: #222; color: #fff;
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 2px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+    z-index: 300;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.18s, transform 0.18s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 820px) {
+    .main { flex-direction: column; }
+    .resizer-v { display: none; }
+    .left-pane, .right-pane { flex: 1 1 50%; min-width: 0; }
+    .editor-margin { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Classic KuMir 2.1 Menu Bar -->
+  <div class="menubar" id="menubar">
+    <div class="menu-item">
+      <button class="menu-trigger">Программа</button>
+      <div class="menu-dropdown">
+        <button class="menu-opt" data-action="new"><span>Новая программа</span><span class="kbd">Ctrl+N</span></button>
+        <button class="menu-opt" data-action="open"><span>Загрузить...</span><span class="kbd">Ctrl+O</span></button>
+        <button class="menu-opt" data-action="save"><span>Сохранить (.kum)</span><span class="kbd">Ctrl+S</span></button>
+        <button class="menu-opt" data-action="saveTxt"><span>Сохранить как .txt</span></button>
+        <div class="menu-sep"></div>
+        <div class="menu-subhead">Примеры программ</div>
+        <button class="menu-opt" data-example="robot_oge"><span>Робот: ОГЭ задание 15.1</span></button>
+        <button class="menu-opt" data-example="robot_corridor"><span>Робот: Закрасить коридор</span></button>
+        <button class="menu-opt" data-example="drawer_house"><span>Чертёжник: Домик</span></button>
+        <button class="menu-opt" data-example="turtle_star"><span>Черепаха: Звезда и спираль</span></button>
+        <button class="menu-opt" data-example="grasshopper_demo"><span>Кузнечик: Закраска точек</span></button>
+        <button class="menu-opt" data-example="water_demo"><span>Водолей: Получить 4 л</span></button>
+        <button class="menu-opt" data-example="algo_factorial"><span>Алгоритмы: Факториал</span></button>
+        <button class="menu-opt" data-example="algo_arrays"><span>Массивы: Сортировка</span></button>
+        <button class="menu-opt" data-example="algo_strings"><span>Строки: Ввод и вывод</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-opt" data-action="clearOut"><span>Очистить вывод</span></button>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      <button class="menu-trigger">Редактирование</button>
+      <div class="menu-dropdown">
+        <button class="menu-opt" data-action="undo"><span>Отменить</span><span class="kbd">Ctrl+Z</span></button>
+        <button class="menu-opt" data-action="redo"><span>Повторить</span><span class="kbd">Ctrl+Y</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-opt" data-action="cut"><span>Вырезать</span><span class="kbd">Ctrl+X</span></button>
+        <button class="menu-opt" data-action="copy"><span>Скопировать</span><span class="kbd">Ctrl+C</span></button>
+        <button class="menu-opt" data-action="find"><span>Найти / Заменить...</span><span class="kbd">Ctrl+F</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-opt" data-action="autoIndent"><span>Выровнять отступы</span><span class="kbd">Ctrl+I</span></button>
+        <button class="menu-opt" data-action="toggleComment"><span>Комментировать строку</span><span class="kbd">Ctrl+/</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-opt" data-action="fontInc"><span>Увеличить шрифт</span></button>
+        <button class="menu-opt" data-action="fontDec"><span>Уменьшить шрифт</span></button>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      <button class="menu-trigger">Вставка</button>
+      <div class="menu-dropdown">
+        <button class="menu-opt" data-insert="alg"><span>алг ... нач ... кон</span></button>
+        <button class="menu-opt" data-insert="if"><span>если ... то ... иначе ... все</span></button>
+        <button class="menu-opt" data-insert="choice"><span>выбор при ... все</span></button>
+        <button class="menu-opt" data-insert="for"><span>нц для i от 1 до 10 ... кц</span></button>
+        <button class="menu-opt" data-insert="while"><span>нц пока ... кц</span></button>
+        <button class="menu-opt" data-insert="times"><span>нц N раз ... кц</span></button>
+        <button class="menu-opt" data-insert="io"><span>вывод "", нс</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-opt" data-insert="use_robot"><span>использовать Робот</span></button>
+        <button class="menu-opt" data-insert="use_drawer"><span>использовать Чертёжник</span></button>
+        <button class="menu-opt" data-insert="use_turtle"><span>использовать Черепаха</span></button>
+        <button class="menu-opt" data-insert="use_hopper"><span>использовать Кузнечик</span></button>
+        <button class="menu-opt" data-insert="use_water"><span>использовать Водолей</span></button>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      <button class="menu-trigger">Выполнение</button>
+      <div class="menu-dropdown">
+        <button class="menu-opt" data-action="runFast"><span>Без показа на полях</span><span class="kbd">Shift+F9</span></button>
+        <button class="menu-opt" data-action="run"><span>Обычное выполнение</span><span class="kbd">F9</span></button>
+        <button class="menu-opt" data-action="stepOver"><span>ШАГ (с обходом)</span><span class="kbd">F7</span></button>
+        <button class="menu-opt" data-action="stepInto"><span>шаг (внутрь алгоритма)</span><span class="kbd">F8</span></button>
+        <button class="menu-opt" data-action="pause"><span>Пауза / Продолжить</span></button>
+        <button class="menu-opt" data-action="stop"><span>Остановить выполнение</span><span class="kbd">Esc</span></button>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      <button class="menu-trigger">Окна</button>
+      <div class="menu-dropdown">
+        <button class="menu-opt" data-action="toggleDrawer"><span>Область ввода/вывода</span><span class="kbd">F12</span></button>
+        <button class="menu-opt" data-action="showVars"><span>Инспектор величин</span></button>
+        <button class="menu-opt" data-action="toggleMargin"><span>Поле значений справа</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-opt" data-exec="robot"><span>Робот</span></button>
+        <button class="menu-opt" data-exec="drawer"><span>Чертёжник</span></button>
+        <button class="menu-opt" data-exec="turtle"><span>Черепаха</span></button>
+        <button class="menu-opt" data-exec="hopper"><span>Кузнечик</span></button>
+        <button class="menu-opt" data-exec="water"><span>Водолей</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-opt" data-action="toggleTheme"><span>Светлая / тёмная тема</span></button>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      <button class="menu-trigger">Робот</button>
+      <div class="menu-dropdown">
+        <button class="menu-opt" data-action="toggleRobotEdit"><span>Редактировать обстановку</span></button>
+        <button class="menu-opt" data-action="robotReset"><span>Вернуть стартовую обстановку</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-opt" data-action="robotLoad"><span>Загрузить обстановку...</span></button>
+        <button class="menu-opt" data-action="robotSave"><span>Сохранить обстановку...</span></button>
+      </div>
+    </div>
+
+    <div class="menu-item">
+      <button class="menu-trigger">Справка</button>
+      <div class="menu-dropdown">
+        <button class="menu-opt" data-action="showHelp"><span>Справочник по языку КуМир</span><span class="kbd">F1</span></button>
+        <button class="menu-opt" data-action="showAbout"><span>О программе</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic KuMir 2.1 Icon Toolbar (clean, uncluttered) -->
+  <div class="toolbar">
+    <button class="tb-btn" data-action="new" title="Новая программа (Ctrl+N)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.8"><path fill="#fff" d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>
+    </button>
+    <button class="tb-btn" data-action="open" title="Загрузить (Ctrl+O)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#5c4b1f" stroke-width="1.6"><path fill="#f5d77a" d="M3 6h6l2 2h10v11H3z"/></svg>
+    </button>
+    <button class="tb-btn" data-action="save" title="Сохранить (Ctrl+S)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="1.6"><path fill="#4a6fa5" d="M4 4h13l3 3v13H4z"/><rect fill="#fff" x="7" y="4" width="7" height="5"/><rect fill="#e2e8f0" x="7" y="13" width="10" height="7"/></svg>
+    </button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" data-action="cut" title="Вырезать (Ctrl+X)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12"/></svg>
+    </button>
+    <button class="tb-btn" data-action="copy" title="Скопировать (Ctrl+C)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.7"><rect fill="#f8fafc" x="8" y="8" width="11" height="13" rx="1"/><path fill="#fff" d="M5 15V4a1 1 0 0 1 1-1h9"/></svg>
+    </button>
+    <button class="tb-btn" data-action="undo" title="Отменить последнее действие (Ctrl+Z)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M4 9h10a5 5 0 0 1 0 10h-2"/><path d="M8 5L4 9l4 4"/></svg>
+    </button>
+    <button class="tb-btn" data-action="redo" title="Повторить отменённое действие (Ctrl+Y)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M20 9H10a5 5 0 0 0 0 10h2"/><path d="M16 5l4 4-4 4"/></svg>
+    </button>
+    <div class="tb-sep"></div>
+    <!-- Authentic KuMir execution icons -->
+    <button class="tb-btn" id="btnRunFast" data-action="runFast" title="Без показа на полях (Shift+F9)">
+      <svg viewBox="0 0 24 24"><path fill="#222" d="M7 5l11 7-11 7z"/></svg>
+    </button>
+    <button class="tb-btn" id="btnRun" data-action="run" title="Обычное выполнение (F9)">
+      <svg viewBox="0 0 24 24"><path fill="#222" d="M4 5l10 7-10 7z"/><rect fill="#64748b" x="16" y="5" width="4" height="3"/><rect fill="#64748b" x="16" y="10.5" width="4" height="3"/><rect fill="#64748b" x="16" y="16" width="4" height="3"/></svg>
+    </button>
+    <button class="tb-btn" id="btnStop" data-action="stop" title="Остановить выполнение (Esc)" disabled>
+      <svg viewBox="0 0 24 24"><rect fill="#d64545" x="5" y="5" width="14" height="14" rx="1.5"/></svg>
+    </button>
+    <button class="tb-btn" id="btnStepOver" data-action="stepOver" title="ШАГ — с обходом (F7)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="2"><path d="M4 17c1.5-7 13.5-7 15 0"/><path d="M16 14l3 3 3-3" transform="translate(-3 0)"/><circle fill="#222" cx="4" cy="18" r="2"/></svg>
+    </button>
+    <button class="tb-btn" id="btnStep" data-action="stepInto" title="шаг — вход в алгоритм (F8)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="2"><path d="M12 4v13"/><path d="M8 13l4 4 4-4"/><line x1="5" y1="20" x2="19" y2="20"/></svg>
+    </button>
+    <button class="tb-btn" id="btnPause" data-action="pause" title="Пауза / Продолжить" disabled>
+      <svg viewBox="0 0 24 24" fill="#334155"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+    </button>
+    <label class="tb-speed" title="Скорость выполнения: влево — медленнее, вправо — быстрее">
+      <input type="range" id="speedSlider" min="0" max="500" step="10" value="380">
+      <span id="speedLabel" style="min-width:44px;font-family:var(--font-mono);font-size:11px;">120мс</span>
+    </label>
+    <div class="tb-sep"></div>
+    <!-- Authentic executor quick icons -->
+    <button class="tb-btn active" data-exec-tb="robot" title="Робот">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" fill="#187a1e" stroke="#facc15" stroke-width="1.5"/><path d="M12 7l5 5-5 5-5-5z" fill="#fff"/></svg>
+    </button>
+    <button class="tb-btn" data-exec-tb="drawer" title="Чертёжник">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" fill="#d4edda" stroke="#2b7a0b" stroke-width="1.5"/><line x1="12" y1="3" x2="12" y2="21" stroke="#2b7a0b"/><line x1="3" y1="12" x2="21" y2="12" stroke="#2b7a0b"/></svg>
+    </button>
+    <button class="tb-btn" data-exec-tb="turtle" title="Черепаха">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#2e7d32"/><path d="M12 4l4 8H8z" fill="#a5d6a7"/></svg>
+    </button>
+    <button class="tb-btn" data-exec-tb="hopper" title="Кузнечик">
+      <svg viewBox="0 0 24 24"><line x1="2" y1="16" x2="22" y2="16" stroke="#334155" stroke-width="2"/><path d="M5 15Q12 4 19 15" fill="none" stroke="#16a34a" stroke-width="2.2"/></svg>
+    </button>
+    <button class="tb-btn" data-exec-tb="water" title="Водолей">
+      <svg viewBox="0 0 24 24"><path d="M6 4h12v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="#bfdbfe" stroke="#1e40af" stroke-width="1.6"/><rect x="7" y="11" width="10" height="8" fill="#2563eb"/></svg>
+    </button>
+    <div class="tb-spacer"></div>
+    <button class="tb-btn" data-action="showHelp" title="Справка (F1)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1e62b5" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4"/><circle cx="12" cy="17" r="0.6" fill="#1e62b5"/></svg>
+    </button>
+  </div>
+
+  <!-- Main Workspace: ONLY Editor (left) + Single Executor Window (right) -->
+  <div class="main" id="mainArea">
+    <div class="left-pane" id="leftPane">
+      <div class="editor-frame focused" id="editorFrame">
+        <div class="editor-gutter" id="editorGutter" title="Клик по номеру строки — точка останова"></div>
+        <div class="editor-code-area" id="editorScroll">
+          <div class="editor-highlights" id="editorHighlights" aria-hidden="true"></div>
+          <textarea class="editor-input" id="editorInput" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+        </div>
+        <div class="editor-margin" id="editorMargin" title="Поле выводов, значений и ошибок"></div>
+      </div>
+
+      <div class="resizer-h" id="resizerH"></div>
+
+      <!-- Collapsible Область ввода/вывода (F12) -->
+      <div class="bottom-pane" id="bottomPane">
+        <div class="drawer-bar" id="drawerBar">
+          <div class="drawer-tabs">
+            <button class="dtab active" data-btab="console">Ввод / вывод (F12)</button>
+            <button class="dtab" data-btab="vars">Величины</button>
+            <button class="dtab" data-btab="errors">Ошибки <span class="badge" id="errBadge" style="display:none">0</span></button>
+            <button class="dtab" data-btab="fix">Как исправить</button>
+          </div>
+          <span class="drawer-preview" id="drawerPreview"></span>
+          <button class="st-icon-btn" id="btnToggleDrawer" title="Свернуть/развернуть (F12)">▲</button>
+        </div>
+
+        <div class="tab-panel active" id="btab-console">
+          <div class="console-out" id="consoleOut"></div>
+          <div class="console-input-row" id="consoleInputRow">
+            <label id="consoleInputLabel">ввод:</label>
+            <input type="text" id="consoleInput" placeholder="Введите значение и нажмите Enter...">
+            <button class="tb-btn text-btn" id="consoleInputSubmit">ОК</button>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="btab-vars">
+          <table class="var-table">
+            <thead>
+              <tr><th>Имя</th><th>Тип</th><th>Область</th><th>Значение</th></tr>
+            </thead>
+            <tbody id="varsBody">
+              <tr><td colspan="4" class="con-sys">Запустите программу (F9 или F8), чтобы увидеть значения.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tab-panel" id="btab-errors">
+          <div id="errorsList"><div class="con-sys">Ошибок нет.</div></div>
+        </div>
+
+        <div class="tab-panel" id="btab-fix">
+          <div id="fixList"><div class="con-sys">Ошибок нет — здесь появятся подсказки, как исправить любую ошибку в коде.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="resizer-v" id="resizerV"></div>
+
+    <!-- Single Clean Executor Window -->
+    <div class="right-pane" id="rightPane">
+      <div class="exec-titlebar">
+        <div class="exec-switch" id="execTabs">
+          <button class="etab active" data-exec="robot">Робот</button>
+          <button class="etab" data-exec="drawer">Чертёжник</button>
+          <button class="etab" data-exec="turtle">Черепаха</button>
+          <button class="etab" data-exec="hopper">Кузнечик</button>
+          <button class="etab" data-exec="water">Водолей</button>
+        </div>
+        <span id="execFileTitle" style="color:var(--text-muted);font-weight:400;font-size:11px;">огэ_15_1.fil</span>
+      </div>
+
+      <!-- ROBOT (Authentic green field & yellow walls!) -->
+      <div class="exec-view active" id="exec-robot">
+        <div class="exec-toolbar">
+          <button class="tb-btn text-btn" id="btnRobotEdit" title="Редактировать стартовую обстановку">Редактировать</button>
+          <select id="robotPreset" title="Обстановка">
+            <option value="oge">ОГЭ 15.1 (стена Г)</option>
+            <option value="corridor">Коридор</option>
+            <option value="stairs">Лестница</option>
+            <option value="box">Комната</option>
+            <option value="empty">Пустое поле</option>
+          </select>
+          <label>Размер <input type="number" id="robotRows" min="3" max="20" value="9">×</label>
+          <input type="number" id="robotCols" min="3" max="20" value="11">
+          <button class="tb-btn text-btn" id="btnRobotApplySize">ОК</button>
+          <button class="tb-btn text-btn" id="btnRobotReset">Сброс</button>
+        </div>
+        <div class="edit-hint" id="robotEditHint">
+          <b>Перетащите Робота</b> мышью, чтобы задать старт (работает и без режима редактирования). Клик по клетке — закрасить; клик по границе — стена; двойной клик — метка.
+        </div>
+        <div class="canvas-stage robot-stage-bg" id="robotStage">
+          <canvas id="robotCanvas" style="touch-action:none"></canvas>
+        </div>
+        <div class="exec-status">
+          <span id="robotStatus">Позиция: (2, 3) | Закрашено: 0</span>
+          <span id="robotSensors">↑:своб ↓:своб ←:своб →:своб</span>
+        </div>
+      </div>
+
+      <!-- DRAWER -->
+      <div class="exec-view" id="exec-drawer">
+        <div class="exec-toolbar">
+          <button class="tb-btn text-btn" id="btnDrawerReset">Сброс</button>
+          <button class="tb-btn text-btn" id="btnDrawerClear">Очистить</button>
+          <label>Масштаб <input type="range" id="drawerZoom" min="10" max="60" value="28" style="width:70px;vertical-align:middle;"></label>
+          <button class="tb-btn text-btn" id="btnDrawerCenter">Центр</button>
+        </div>
+        <div class="canvas-stage" id="drawerStage">
+          <canvas id="drawerCanvas"></canvas>
+        </div>
+        <div class="exec-status">
+          <span id="drawerStatus">Позиция: (0, 0) | Перо: поднято | Цвет: синий</span>
+          <span id="drawerLines">Линий: 0</span>
+        </div>
+      </div>
+
+      <!-- TURTLE -->
+      <div class="exec-view" id="exec-turtle">
+        <div class="exec-toolbar">
+          <button class="tb-btn text-btn" id="btnTurtleReset">Сброс</button>
+          <button class="tb-btn text-btn" id="btnTurtleClear">Очистить</button>
+          <label>Масштаб <input type="range" id="turtleZoom" min="5" max="40" value="18" style="width:70px;vertical-align:middle;"></label>
+        </div>
+        <div class="canvas-stage" id="turtleStage">
+          <canvas id="turtleCanvas"></canvas>
+        </div>
+        <div class="exec-status">
+          <span id="turtleStatus">Позиция: (0, 0) | Курс: 0° | Хвост: поднят</span>
+          <span id="turtleLines">Отрезков: 0</span>
+        </div>
+      </div>
+
+      <!-- GRASSHOPPER -->
+      <div class="exec-view" id="exec-hopper">
+        <div class="exec-toolbar">
+          <button class="tb-btn text-btn" id="btnHopperReset">Сброс</button>
+          <label>Старт <input type="number" id="hopperStart" value="0" min="-20" max="20"></label>
+          <button class="tb-btn text-btn" id="btnHopperLeft">←</button>
+          <button class="tb-btn text-btn" id="btnHopperRight">→</button>
+        </div>
+        <div class="canvas-stage" id="hopperStage">
+          <canvas id="hopperCanvas"></canvas>
+        </div>
+        <div class="exec-status">
+          <span id="hopperStatus">Позиция: 0 | Закрашено точек: 0</span>
+          <span>вперед(n), назад(n), перекрасить</span>
+        </div>
+      </div>
+
+      <!-- WATER JUGS -->
+      <div class="exec-view" id="exec-water">
+        <div class="exec-toolbar">
+          <button class="tb-btn text-btn" id="btnWaterReset">Сброс</button>
+          <label>A <input type="number" id="waterCapA" value="5" min="1" max="30"></label>
+          <label>B <input type="number" id="waterCapB" value="3" min="1" max="30"></label>
+          <label>C <input type="number" id="waterCapC" value="8" min="0" max="30"></label>
+          <button class="tb-btn text-btn" id="btnWaterApply">ОК</button>
+        </div>
+        <div class="canvas-stage" id="waterStage">
+          <canvas id="waterCanvas"></canvas>
+        </div>
+        <div class="exec-status">
+          <span id="waterStatus">A: 0/5 л | B: 0/3 л | C: 0/8 л</span>
+          <span>наполнить / вылить / перелить из X в Y</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authentic KuMir 2.1 Bottom Status Bar -->
+  <div class="statusbar">
+    <div class="st-group">
+      <button class="st-icon-btn" data-action="toggleDrawer" title="Область ввода/вывода (F12)">
+        <span style="font-family:monospace;font-weight:700;">&gt;_</span>
+      </button>
+      <span class="st-cell"><span class="st-dot" id="stDot"></span><span id="stState">Редактирование</span></span>
+      <span class="st-cell" id="stErrMsg">Ошибок нет</span>
+      <span class="st-cell" id="stTime" style="color:var(--text-muted);"></span>
+    </div>
+    <div class="st-group">
+      <span class="st-cell" id="stCursor">Стр: 1, Кол: 1</span>
+      <span class="st-kbd" id="stLang">rus</span>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileOpenInput" accept=".kum,.txt" style="display:none">
+<input type="file" id="filLoadInput" accept=".json,.fil" style="display:none">
+
+<!-- Help Modal -->
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Полный справочник команд — КуМир</span>
+      <button class="tb-btn text-btn" data-close="helpModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <h3>1. Структура программы и типы данных</h3>
+      <pre>использовать Робот   | или: Чертёжник, Черепаха, Кузнечик, Водолей
+алг [тип] Имя([арг|рез|аргрез тип имя, ...])
+нач
+  цел n, i
+  вещ x
+  лог флаг
+  сим буква
+  лит строка
+  цел таб a[1:10]
+  вещ таб m[-2:5, 0:3]
+кон</pre>
+      <p>Типы: <code>цел</code>, <code>вещ</code>, <code>лог</code>, <code>сим</code>, <code>лит</code>, таблицы <code>таб</code> (1D, 2D и 3D с произвольными границами). Возврат функции: <code>знач := выражение</code>. Константы: <code>да</code>, <code>нет</code>, <code>нс</code>. Комментарий: <code>| текст до конца строки</code>. Присваивание: <code>:=</code>.</p>
+
+      <h3>2. Управляющие конструкции, проверки и ввод/вывод</h3>
+      <pre>если x > 0 то вывод "плюс" иначе вывод "минус" все
+
+выбор
+  при x = 1: вывод "один"
+  при x = 2: вывод "два"
+  иначе вывод "другое"
+все
+
+нц 5 раз ... кц
+нц пока условие ... кц
+нц для i от 1 до 10 шаг 2 ... кц
+нц ... кц_при условие
+нц ... если условие то выход все ... кц</pre>
+      <p>Проверки и утверждения: <code>дано</code>, <code>надо</code>, <code>утв</code>. Досрочный выход: <code>выход</code>. Вывод с форматированием: <code>вывод x:5, y:8:2, нс</code>. Интерактивный ввод: <code>ввод x, y</code> (в нижней панели <b>Ввод / вывод</b>).</p>
+
+      <h3>3. Операторы</h3>
+      <p><b>Арифметика:</b> <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>**</code> (степень), <code>div</code> (целочисленное деление), <code>mod</code> (остаток).</p>
+      <p><b>Сравнение:</b> <code>=</code> (или <code>==</code>), <code>&lt;&gt;</code> (или <code>!=</code>), <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>.</p>
+      <p><b>Логика:</b> <code>и</code>, <code>или</code>, <code>не</code>. Индексация и срезы строк: <code>s[i]</code>, <code>s[i:j]</code>.</p>
+
+      <h3>4. Встроенные функции</h3>
+      <p><b>Математика:</b> <code>abs(x)</code>, <code>iabs(x)</code>, <code>sign(x)</code>, <code>int(x)</code>, <code>sqrt(x)</code>, <code>exp(x)</code>, <code>ln(x)</code>, <code>lg(x)</code>, <code>sin(x)</code>, <code>cos(x)</code>, <code>tg(x)</code>, <code>ctg(x)</code>, <code>arcsin(x)</code>, <code>arccos(x)</code>, <code>arctg(x)</code>, <code>arcctg(x)</code>, <code>div(a,b)</code>, <code>mod(a,b)</code>, <code>max(...)</code>, <code>min(...)</code>.</p>
+      <p><b>Случайные числа:</b> <code>rnd(x)</code>, <code>irnd(n)</code>, <code>rand(a,b)</code>, <code>irand(a,b)</code>.</p>
+      <p><b>Строки и символы:</b> <code>длин(s)</code>, <code>поз(подстрока, s)</code>, <code>код(с)</code>, <code>юникод(с)</code>, <code>символ(k)</code>.</p>
+      <p><b>Преобразования типов:</b> <code>цел_в_лит(n)</code>, <code>вещ_в_лит(x)</code>, <code>лит_в_цел(s)</code>, <code>лит_в_вещ(s)</code>.</p>
+
+      <h3>5. Исполнители</h3>
+      <ul>
+        <li><b>Робот:</b> действия <code>вверх</code>, <code>вниз</code>, <code>влево</code>, <code>вправо</code>, <code>закрасить</code>. Проверки: <code>сверху/снизу/слева/справа свободно</code>, <code>стена</code>, <code>клетка закрашена</code>, <code>клетка чистая</code>. Отрицательные формы: <code>сверху/снизу/слева/справа не свободно</code>, <code>не стена</code>, <code>клетка не закрашена</code>, <code>клетка не чистая</code>, <code>не свободно</code>, <code>свободно</code>, <code>не &lt;условие&gt;</code>. Датчики: <code>температура</code>, <code>радиация</code>.</li>
+        <li><b>Чертёжник:</b> <code>опустить перо</code>, <code>поднять перо</code>, <code>сместиться в точку(x, y)</code>, <code>сместиться на вектор(dx, dy)</code>, <code>установить цвет("синий")</code>, <code>написать(x, y, "текст")</code>.</li>
+        <li><b>Черепаха:</b> <code>опустить хвост</code>, <code>поднять хвост</code>, <code>вперед(d)</code>, <code>назад(d)</code>, <code>влево(угол)</code>, <code>вправо(угол)</code>.</li>
+        <li><b>Кузнечик:</b> <code>вперед(n)</code>, <code>назад(n)</code>, <code>перекрасить</code>.</li>
+        <li><b>Водолей:</b> <code>наполнить A/B/C</code>, <code>вылить A/B/C</code>, <code>перелить из X в Y</code>, функции <code>размер A/B/C</code>, <code>в сосуде A/B/C</code>.</li>
+      </ul>
+
+      <h3>6. Горячие клавиши</h3>
+      <p><code>F9</code> — обычное выполнение, <code>Shift+F9</code> — без показа на полях, <code>F8</code> — шаг (вход в алгоритм), <code>F7</code> — шаг с обходом, <code>Esc</code> — стоп, <code>F12</code> — область ввода/вывода, <code>F1</code> — этот справочник, <code>Ctrl+I</code> — выровнять отступы, <code>Ctrl+/</code> — комментарий, <code>Ctrl+F</code> — поиск и замена, <code>Ctrl+S</code> — сохранить <code>.kum</code>.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="tb-btn text-btn" data-close="helpModal">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- Find Modal -->
+<div class="modal-backdrop" id="findModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <span>Найти и заменить</span>
+      <button class="tb-btn text-btn" data-close="findModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row"><label>Найти:</label><input type="text" id="findText"></div>
+      <div class="form-row"><label>Заменить на:</label><input type="text" id="replaceText"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="tb-btn text-btn" id="btnFindNext">Найти далее</button>
+      <button class="tb-btn text-btn" id="btnReplaceOne">Заменить</button>
+      <button class="tb-btn text-btn" id="btnReplaceAll">Заменить всё</button>
+    </div>
+  </div>
+</div>
+
+<!-- About Modal -->
+<div class="modal-backdrop" id="aboutModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <span>О программе — КуМир</span>
+      <button class="tb-btn text-btn" data-close="aboutModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p><b>КуМир — Комплект Учебных МИРов (веб-клон 2.1)</b></p>
+      <p>Воспроизводит оригинальный интерфейс, цветовую схему редактора, зелёное поле Робота с жёлтыми стенами, пошаговый отладчик, сворачиваемую область ввода/вывода (F12) и всех 5 исполнителей: <b>Робот</b>, <b>Чертёжник</b>, <b>Черепаха</b>, <b>Кузнечик</b>, <b>Водолей</b>.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="tb-btn text-btn" data-close="aboutModal">ОК</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restore Session Modal -->
+<div class="modal-backdrop" id="restoreModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <span>Восстановление сессии — КуМир</span>
+    </div>
+    <div class="modal-body">
+      <p>На этом устройстве найдена сохранённая сессия.</p>
+      <p id="restoreMeta" style="color:var(--text-muted);font-size:12px;margin:6px 0 0;"></p>
+      <p style="margin-top:8px;">Восстановить код, обстановку Робота и настройки предыдущей сессии?</p>
+    </div>
+    <div class="modal-foot">
+      <button class="tb-btn text-btn" id="btnRestoreDiscard">Начать заново</button>
+      <button class="tb-btn text-btn active" id="btnRestoreConfirm">Восстановить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================= EXAMPLES & SNIPPETS ================= */
+  const EXAMPLES = {
+    robot_oge: {
+      exec: 'robot', preset: 'oge', file: 'огэ_15_1.fil',
+      code: `использовать Робот
+алг Задача ОГЭ 15.1
+нач
+  | Дойдём до горизонтальной стены
+  нц пока снизу свободно
+    вниз
+  кц
+  | Закрашиваем клетки вдоль стены
+  нц пока снизу стена
+    закрасить
+    вправо
+  кц
+  | Идём вверх вдоль вертикальной стены
+  вправо
+  вверх
+  нц пока слева стена
+    закрасить
+    вверх
+  кц
+кон`
+    },
+    robot_corridor: {
+      exec: 'robot', preset: 'corridor', file: 'коридор.fil',
+      code: `использовать Робот
+алг Закрасить коридор
+нач
+  нц пока справа свободно
+    если сверху стена и снизу стена то
+      закрасить
+    все
+    вправо
+  кц
+  если сверху стена и снизу стена то
+    закрасить
+  все
+кон`
+    },
+    drawer_house: {
+      exec: 'drawer', file: 'чертежник',
+      code: `использовать Чертёжник
+алг Домик
+нач
+  установить цвет("синий")
+  опустить перо
+  сместиться на вектор(6, 0)
+  сместиться на вектор(0, 4)
+  сместиться на вектор(-6, 0)
+  сместиться на вектор(0, -4)
+  поднять перо
+  сместиться в точку(-1, 4)
+  установить цвет("красный")
+  опустить перо
+  сместиться в точку(3, 7)
+  сместиться в точку(7, 4)
+  сместиться в точку(-1, 4)
+  поднять перо
+  сместиться в точку(2, 1.5)
+  установить цвет("зеленый")
+  опустить перо
+  сместиться на вектор(2, 0)
+  сместиться на вектор(0, 1.5)
+  сместиться на вектор(-2, 0)
+  сместиться на вектор(0, -1.5)
+  поднять перо
+  написать(1.2, -1.2, "КуМир Домик")
+кон`
+    },
+    turtle_star: {
+      exec: 'turtle', file: 'черепаха',
+      code: `использовать Черепаха
+алг Звезда и спираль
+нач
+  опустить хвост
+  нц 5 раз
+    вперед(6)
+    вправо(144)
+  кц
+  поднять хвост
+  вправо(90)
+  вперед(8)
+  опустить хвост
+  цел d
+  d := 1
+  нц 18 раз
+    вперед(d * 0.4)
+    вправо(60)
+    d := d + 1
+  кц
+кон`
+    },
+    grasshopper_demo: {
+      exec: 'hopper', file: 'кузнечик',
+      code: `использовать Кузнечик
+алг Шаги кузнечика
+нач
+  перекрасить
+  нц 4 раз
+    вперед(3)
+    перекрасить
+    назад(1)
+  кц
+кон`
+    },
+    water_demo: {
+      exec: 'water', file: 'водолей',
+      code: `использовать Водолей
+алг Получить 4 литра
+нач
+  наполнить A
+  перелить из A в B
+  вылить B
+  перелить из A в B
+  наполнить A
+  перелить из A в B
+  вывод "В сосуде A: ", в сосуде A, " л", нс
+  утв в сосуде A = 4
+кон`
+    },
+    algo_factorial: {
+      exec: 'robot', file: 'факториал.kum',
+      code: `алг Таблица факториалов
+нач
+  цел n
+  нц для n от 0 до 10
+    вывод n:2, "! = ", Факториал(n), нс
+  кц
+кон
+
+алг цел Факториал(арг цел k)
+нач
+  если k <= 1 то
+    знач := 1
+  иначе
+    знач := k * Факториал(k - 1)
+  все
+кон`
+    },
+    algo_arrays: {
+      exec: 'robot', file: 'сортировка.kum',
+      code: `алг Сортировка пузырьком
+нач
+  цел n
+  n := 8
+  цел таб a[1:n]
+  цел i, j, t
+  нц для i от 1 до n
+    a[i] := irand(1, 50)
+  кц
+  вывод "До:    "
+  нц для i от 1 до n
+    вывод a[i]:4
+  кц
+  вывод нс
+  нц для i от 1 до n - 1
+    нц для j от 1 до n - i
+      если a[j] > a[j + 1] то
+        t := a[j]
+        a[j] := a[j + 1]
+        a[j + 1] := t
+      все
+    кц
+  кц
+  вывод "После: "
+  нц для i от 1 до n
+    вывод a[i]:4
+  кц
+  вывод нс
+кон`
+    },
+    algo_strings: {
+      exec: 'robot', file: 'строки.kum',
+      code: `алг Приветствие и расчёт
+нач
+  лит имя
+  цел год
+  вывод "Как вас зовут? "
+  ввод имя
+  вывод "В каком году вы родились? "
+  ввод год
+  вывод нс, "Привет, ", имя, "!", нс
+  вывод "Длина имени: ", длин(имя), нс
+  вывод "Примерно лет в 2026: ", 2026 - год, нс
+  вывод "sqrt(2) = ", sqrt(2):8:5, нс
+кон`
+    }
+  };
+
+  const SNIPPETS = {
+    alg: 'алг Имя\nнач\n  \nкон',
+    if: 'если условие то\n  \nиначе\n  \nвсе',
+    choice: 'выбор\n  при условие1: \n  при условие2: \n  иначе \nвсе',
+    for: 'нц для i от 1 до 10\n  \nкц',
+    while: 'нц пока условие\n  \nкц',
+    times: 'нц 5 раз\n  \nкц',
+    io: 'вывод "", нс',
+    use_robot: 'использовать Робот\n',
+    use_drawer: 'использовать Чертёжник\n',
+    use_turtle: 'использовать Черепаха\n',
+    use_hopper: 'использовать Кузнечик\n',
+    use_water: 'использовать Водолей\n'
+  };
+
+  const KEYWORDS = new Set([
+    'алг','нач','кон','если','то','иначе','все','выбор','при',
+    'нц','кц','кц_при','для','от','до','шаг','пока','раз',
+    'утв','дано','надо','выход','ввод','вывод','использовать',
+    'арг','рез','аргрез','знач','кон_исп','исп','файл'
+  ]);
+  const TYPES = new Set(['цел','вещ','лог','сим','лит','таб']);
+  const CONSTS = new Set(['да','нет','нс','и','или','не','div','mod']);
+  const EXEC_WORDS = new Set([
+    'вверх','вниз','влево','вправо','закрасить','сверху','снизу','слева','справа',
+    'свободно','стена','клетка','закрашена','чистая','температура','радиация',
+    'опустить','поднять','перо','хвост','сместиться','точку','вектор','установить','цвет','написать',
+    'вперед','вперёд','назад','перекрасить','наполнить','вылить','перелить','из','в','на','размер','сосуде',
+    'робот','чертежник','чертёжник','черепаха','кузнечик','водолей'
+  ]);
+
+  /* ================= STATE ================= */
+  let currentFileName = 'Новая программа.kum';
+  let activeExec = 'robot';
+  let editorFontSize = 16;
+  let showMargin = true;
+  let drawerExpanded = false;
+  let activeBreakpoints = new Set();
+  let marginAnnotations = {};
+  let liveErrors = [];
+  let currentExecLine = null;
+  let runtime = null;
+
+  const $ = id => document.getElementById(id);
+  const editorFrame = $('editorFrame');
+  const editorInput = $('editorInput');
+  const editorHighlights = $('editorHighlights');
+  const editorGutter = $('editorGutter');
+  const editorMargin = $('editorMargin');
+  const editorScroll = $('editorScroll');
+  const bottomPane = $('bottomPane');
+  const btnToggleDrawer = $('btnToggleDrawer');
+  const drawerPreview = $('drawerPreview');
+  const consoleOut = $('consoleOut');
+  const consoleInputRow = $('consoleInputRow');
+  const consoleInput = $('consoleInput');
+  const consoleInputLabel = $('consoleInputLabel');
+  const consoleInputSubmit = $('consoleInputSubmit');
+  const varsBody = $('varsBody');
+  const errorsList = $('errorsList');
+  const errBadge = $('errBadge');
+  const stDot = $('stDot');
+  const stState = $('stState');
+  const stErrMsg = $('stErrMsg');
+  const stTime = $('stTime');
+  const stCursor = $('stCursor');
+  const stLang = $('stLang');
+  const speedSlider = $('speedSlider');
+  const updateSpeedLabel = () => {
+    const lbl = $('speedLabel');
+    if (!lbl) return;
+    const d = Number(speedSlider.max) - Number(speedSlider.value);
+    lbl.textContent = d === 0 ? 'макс' : (d + 'мс');
+  };
+  speedSlider.addEventListener('input', updateSpeedLabel);
+  updateSpeedLabel();
+
+  function normWord(w) { return w.toLowerCase().replace(/ё/g, 'е'); }
+  function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+  function setStatus(state, text) {
+    stDot.className = 'st-dot ' + (state || '');
+    stState.textContent = text;
+  }
+  function setDrawerExpanded(exp) {
+    drawerExpanded = exp;
+    bottomPane.classList.toggle('expanded', exp);
+    btnToggleDrawer.textContent = exp ? '▼' : '▲';
+    if (!exp) bottomPane.style.height = '28px';
+    else if (bottomPane.offsetHeight < 80) bottomPane.style.height = '155px';
+    setTimeout(renderEditor, 0);
+  }
+  function consoleAppend(text, cls = 'con-out') {
+    const span = document.createElement('span');
+    span.className = cls;
+    span.textContent = text;
+    consoleOut.appendChild(span);
+    consoleOut.scrollTop = consoleOut.scrollHeight;
+    const flat = text.replace(/\s+/g, ' ').trim();
+    if (flat) drawerPreview.textContent = flat.slice(0, 60);
+  }
+  function clearConsole() {
+    consoleOut.innerHTML = '';
+    drawerPreview.textContent = '';
+    marginAnnotations = {};
+    renderEditor();
+  }
+  function updateButtons(running, paused) {
+    $('btnRun').disabled = running && !paused;
+    $('btnRunFast').disabled = running && !paused;
+    $('btnPause').disabled = !running;
+    $('btnStop').disabled = !running;
+    $('btnStep').disabled = running && !paused;
+    $('btnStepOver').disabled = running && !paused;
+  }
+
+  /* ================= 5 EXECUTORS ================= */
+  // 1. ROBOT — Authentic KuMir green field (#14821a) + bright yellow grid & walls!
+  const robotState = {
+    rows: 9, cols: 11, r: 1, c: 2, startR: 1, startC: 2,
+    painted: new Set(), startPainted: new Set(),
+    hWalls: new Set(), vWalls: new Set(),
+    labels: {}, editMode: false, crashed: false, crashMsg: '', hover: null
+  };
+  function k2(r, c) { return r + ',' + c; }
+  function cloneRobotToStart() {
+    robotState.startR = robotState.r; robotState.startC = robotState.c;
+    robotState.startPainted = new Set(robotState.painted);
+  }
+  function resetRobot() {
+    robotState.r = robotState.startR; robotState.c = robotState.startC;
+    robotState.painted = new Set(robotState.startPainted);
+    robotState.crashed = false; robotState.crashMsg = '';
+    drawRobot();
+  }
+  function loadRobotPreset(name) {
+    robotState.painted.clear(); robotState.hWalls.clear(); robotState.vWalls.clear();
+    robotState.labels = {}; robotState.crashed = false; robotState.crashMsg = '';
+    if (name === 'oge') {
+      robotState.rows = 9; robotState.cols = 11; robotState.r = 1; robotState.c = 2;
+      for (let c = 2; c <= 6; c++) robotState.hWalls.add(k2(4, c));
+      for (let r = 1; r <= 4; r++) robotState.vWalls.add(k2(r, 6));
+      $('execFileTitle').textContent = 'огэ_15_1.fil';
+    } else if (name === 'corridor') {
+      robotState.rows = 7; robotState.cols = 11; robotState.r = 3; robotState.c = 0;
+      for (let c = 2; c <= 7; c++) { robotState.hWalls.add(k2(2, c)); robotState.hWalls.add(k2(3, c)); }
+      robotState.labels[k2(3, 10)] = 'Б';
+      $('execFileTitle').textContent = 'коридор.fil';
+    } else if (name === 'stairs') {
+      robotState.rows = 9; robotState.cols = 11; robotState.r = 7; robotState.c = 1;
+      for (let i = 0; i < 5; i++) { robotState.hWalls.add(k2(7 - i, 1 + i)); robotState.vWalls.add(k2(7 - i, 1 + i)); }
+      $('execFileTitle').textContent = 'лестница.fil';
+    } else if (name === 'box') {
+      robotState.rows = 9; robotState.cols = 11; robotState.r = 4; robotState.c = 5;
+      for (let c = 2; c <= 8; c++) { robotState.hWalls.add(k2(1, c)); robotState.hWalls.add(k2(6, c)); }
+      for (let r = 2; r <= 6; r++) { robotState.vWalls.add(k2(r, 1)); robotState.vWalls.add(k2(r, 8)); }
+      $('execFileTitle').textContent = 'комната.fil';
+    } else {
+      robotState.rows = 9; robotState.cols = 11; robotState.r = 1; robotState.c = 1;
+      $('execFileTitle').textContent = 'нет файла';
+    }
+    $('robotRows').value = robotState.rows; $('robotCols').value = robotState.cols;
+    cloneRobotToStart(); drawRobot();
+  }
+  function robotCanMove(dir) {
+    const { r, c, rows, cols, hWalls, vWalls } = robotState;
+    if (dir === 'up') return r > 0 && !hWalls.has(k2(r - 1, c));
+    if (dir === 'down') return r < rows - 1 && !hWalls.has(k2(r, c));
+    if (dir === 'left') return c > 0 && !vWalls.has(k2(r, c - 1));
+    if (dir === 'right') return c < cols - 1 && !vWalls.has(k2(r, c));
+    return false;
+  }
+  function robotMove(dir) {
+    if (robotState.crashed) throw new Error('Робот уже разбился!');
+    if (!robotCanMove(dir)) {
+      robotState.crashed = true; robotState.crashMsg = 'Робот разбился о стену!';
+      drawRobot(); throw new Error('Робот разбился о стену!');
+    }
+    if (dir === 'up') robotState.r--;
+    else if (dir === 'down') robotState.r++;
+    else if (dir === 'left') robotState.c--;
+    else if (dir === 'right') robotState.c++;
+    drawRobot();
+  }
+  function drawRobot() {
+    const stage = $('robotStage');
+    const canvas = $('robotCanvas');
+    const w = Math.max(180, stage.clientWidth - 20);
+    const h = Math.max(140, stage.clientHeight - 20);
+    const dpr = window.devicePixelRatio || 1;
+    const cell = Math.max(18, Math.min(Math.floor(w / robotState.cols), Math.floor(h / robotState.rows), 54));
+    const cw = cell * robotState.cols + 4;
+    const ch = cell * robotState.rows + 4;
+    canvas.width = cw * dpr; canvas.height = ch * dpr;
+    canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const dark = document.documentElement.dataset.theme === 'dark';
+
+    // Classic KuMir deep green field
+    ctx.fillStyle = dark ? '#0f4714' : '#14821a';
+    ctx.fillRect(0, 0, cw, ch);
+
+    for (let r = 0; r < robotState.rows; r++) {
+      for (let c = 0; c < robotState.cols; c++) {
+        const x = 2 + c * cell, y = 2 + r * cell;
+        if (robotState.painted.has(k2(r, c))) {
+          ctx.fillStyle = dark ? '#64748b' : '#859187';
+          ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+        }
+        // Classic KuMir yellow grid lines
+        ctx.strokeStyle = dark ? '#9ca81e' : '#d9e021';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, cell, cell);
+        const lbl = robotState.labels[k2(r, c)];
+        if (lbl) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `bold ${Math.max(11, Math.floor(cell * 0.42))}px sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(lbl, x + cell / 2, y + cell / 2);
+        }
+      }
+    }
+
+    // Thick yellow outer border
+    ctx.strokeStyle = '#ffd600';
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(2, 2, cw - 4, ch - 4);
+
+    // Classic thick gold/yellow inner walls
+    ctx.strokeStyle = '#ffd600';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'square';
+    robotState.hWalls.forEach(key => {
+      const [r, c] = key.split(',').map(Number);
+      if (r >= 0 && r < robotState.rows - 1 && c >= 0 && c < robotState.cols) {
+        const x = 2 + c * cell, y = 2 + (r + 1) * cell;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + cell, y); ctx.stroke();
+      }
+    });
+    robotState.vWalls.forEach(key => {
+      const [r, c] = key.split(',').map(Number);
+      if (r >= 0 && r < robotState.rows && c >= 0 && c < robotState.cols - 1) {
+        const x = 2 + (c + 1) * cell, y = 2 + r * cell;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + cell); ctx.stroke();
+      }
+    });
+
+    // Edit-mode live hover preview (cell paint / wall placement or removal)
+    if (robotState.editMode && robotState.hover && !robotDragging) {
+      const hv = robotState.hover;
+      if (hv.type === 'hWall') {
+        const exists = robotState.hWalls.has(k2(hv.r, hv.c));
+        const x = 2 + hv.c * cell, y = 2 + (hv.r + 1) * cell;
+        ctx.save();
+        ctx.strokeStyle = exists ? 'rgba(239, 68, 68, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        if (!exists) ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(x + 2, y); ctx.lineTo(x + cell - 2, y); ctx.stroke();
+        ctx.restore();
+      } else if (hv.type === 'vWall') {
+        const exists = robotState.vWalls.has(k2(hv.r, hv.c));
+        const x = 2 + (hv.c + 1) * cell, y = 2 + hv.r * cell;
+        ctx.save();
+        ctx.strokeStyle = exists ? 'rgba(239, 68, 68, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        if (!exists) ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.lineTo(x, y + cell - 2); ctx.stroke();
+        ctx.restore();
+      } else if (hv.type === 'cell') {
+        const exists = robotState.painted.has(k2(hv.r, hv.c));
+        const x = 2 + hv.c * cell, y = 2 + hv.r * cell;
+        ctx.save();
+        ctx.fillStyle = exists ? 'rgba(239, 68, 68, 0.28)' : 'rgba(255, 255, 255, 0.26)';
+        ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
+        ctx.strokeStyle = exists ? 'rgba(255, 130, 130, 0.95)' : 'rgba(255, 255, 255, 0.95)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 2, y + 2, cell - 4, cell - 4);
+        ctx.restore();
+      }
+    }
+
+    // Classic KuMir white diamond robot (red on crash)
+    const rx = 2 + robotState.c * cell + cell / 2;
+    const ry = 2 + robotState.r * cell + cell / 2;
+    const rad = cell * 0.34;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry - rad);
+    ctx.lineTo(rx + rad, ry);
+    ctx.lineTo(rx, ry + rad);
+    ctx.lineTo(rx - rad, ry);
+    ctx.closePath();
+    ctx.fillStyle = robotState.crashed ? '#e53935' : '#f2f2f2';
+    ctx.fill();
+    ctx.strokeStyle = robotState.crashed ? '#ffffff' : '#263238';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    $('robotStatus').textContent = robotState.crashed
+      ? robotState.crashMsg
+      : `Позиция: (${robotState.r + 1}, ${robotState.c + 1}) | Закрашено: ${robotState.painted.size}`;
+    $('robotSensors').textContent =
+      `↑:${robotCanMove('up')?'своб':'стена'} ↓:${robotCanMove('down')?'своб':'стена'} ←:${robotCanMove('left')?'своб':'стена'} →:${robotCanMove('right')?'своб':'стена'}`;
+    canvas._cellSize = cell;
+  }
+
+  // Drag-and-drop the Robot to set its starting position (works in normal & edit modes)
+  let robotDragging = false;
+  let robotDidDrag = false;
+  function getRobotCellFromPoint(clientX, clientY) {
+    const canvas = $('robotCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left - 2;
+    const y = clientY - rect.top - 2;
+    const cell = canvas._cellSize || 32;
+    const c = Math.floor(x / cell);
+    const r = Math.floor(y / cell);
+    return { x, y, cell, r, c, inBounds: r >= 0 && r < robotState.rows && c >= 0 && c < robotState.cols };
+  }
+  $('robotCanvas').addEventListener('pointerdown', e => {
+    if (runtime) return;
+    const pt = getRobotCellFromPoint(e.clientX, e.clientY);
+    if (pt.inBounds && pt.r === robotState.r && pt.c === robotState.c) {
+      robotDragging = true;
+      robotDidDrag = false;
+      $('robotCanvas').style.cursor = 'grabbing';
+      try { $('robotCanvas').setPointerCapture(e.pointerId); } catch {}
+      e.preventDefault();
+    }
+  });
+  $('robotCanvas').addEventListener('pointermove', e => {
+    const canvas = $('robotCanvas');
+    const pt = getRobotCellFromPoint(e.clientX, e.clientY);
+    if (robotDragging) {
+      if (pt.inBounds && (pt.r !== robotState.r || pt.c !== robotState.c)) {
+        robotState.r = pt.r;
+        robotState.c = pt.c;
+        robotState.crashed = false;
+        robotState.crashMsg = '';
+        robotDidDrag = true;
+        cloneRobotToStart();
+        drawRobot();
+      }
+      return;
+    }
+    if (!runtime && pt.inBounds && pt.r === robotState.r && pt.c === robotState.c) {
+      canvas.style.cursor = 'grab';
+    } else if (robotState.editMode && pt.inBounds) {
+      canvas.style.cursor = 'pointer';
+      const lx = pt.x - pt.c * pt.cell, ly = pt.y - pt.r * pt.cell;
+      const edge = Math.max(7, pt.cell * 0.22);
+      let nextHover = { type: 'cell', r: pt.r, c: pt.c };
+      if (lx < edge && pt.c > 0) nextHover = { type: 'vWall', r: pt.r, c: pt.c - 1 };
+      else if (lx > pt.cell - edge && pt.c < robotState.cols - 1) nextHover = { type: 'vWall', r: pt.r, c: pt.c };
+      else if (ly < edge && pt.r > 0) nextHover = { type: 'hWall', r: pt.r - 1, c: pt.c };
+      else if (ly > pt.cell - edge && pt.r < robotState.rows - 1) nextHover = { type: 'hWall', r: pt.r, c: pt.c };
+      const prev = robotState.hover;
+      if (!prev || prev.type !== nextHover.type || prev.r !== nextHover.r || prev.c !== nextHover.c) {
+        robotState.hover = nextHover;
+        drawRobot();
+      }
+    } else {
+      canvas.style.cursor = 'default';
+      if (robotState.hover) { robotState.hover = null; drawRobot(); }
+    }
+  });
+  $('robotCanvas').addEventListener('pointerleave', () => {
+    if (robotState.hover) { robotState.hover = null; drawRobot(); }
+  });
+  function endRobotDrag(e) {
+    if (!robotDragging) return;
+    robotDragging = false;
+    $('robotCanvas').style.cursor = 'grab';
+    try { $('robotCanvas').releasePointerCapture(e.pointerId); } catch {}
+    if (robotDidDrag) {
+      showToast(`Стартовая позиция Робота: (${robotState.r + 1}, ${robotState.c + 1})`);
+    }
+  }
+  $('robotCanvas').addEventListener('pointerup', endRobotDrag);
+  $('robotCanvas').addEventListener('pointercancel', endRobotDrag);
+
+  $('robotCanvas').addEventListener('click', e => {
+    if (robotDidDrag) { robotDidDrag = false; return; }
+    if (!robotState.editMode) return;
+    const { x, y, cell, r, c, inBounds } = getRobotCellFromPoint(e.clientX, e.clientY);
+    if (!inBounds) return;
+    if (e.shiftKey) {
+      robotState.r = r; robotState.c = c; robotState.crashed = false;
+      cloneRobotToStart(); drawRobot(); return;
+    }
+    const lx = x - c * cell, ly = y - r * cell, edge = Math.max(6, cell * 0.22);
+    if (lx < edge && c > 0) { const k = k2(r, c - 1); robotState.vWalls.has(k) ? robotState.vWalls.delete(k) : robotState.vWalls.add(k); }
+    else if (lx > cell - edge && c < robotState.cols - 1) { const k = k2(r, c); robotState.vWalls.has(k) ? robotState.vWalls.delete(k) : robotState.vWalls.add(k); }
+    else if (ly < edge && r > 0) { const k = k2(r - 1, c); robotState.hWalls.has(k) ? robotState.hWalls.delete(k) : robotState.hWalls.add(k); }
+    else if (ly > cell - edge && r < robotState.rows - 1) { const k = k2(r, c); robotState.hWalls.has(k) ? robotState.hWalls.delete(k) : robotState.hWalls.add(k); }
+    else { const k = k2(r, c); robotState.painted.has(k) ? robotState.painted.delete(k) : robotState.painted.add(k); }
+    cloneRobotToStart(); drawRobot();
+  });
+  $('robotCanvas').addEventListener('dblclick', e => {
+    if (!robotState.editMode) return;
+    const canvas = $('robotCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const cell = canvas._cellSize || 32;
+    const c = Math.floor((e.clientX - rect.left - 2) / cell);
+    const r = Math.floor((e.clientY - rect.top - 2) / cell);
+    if (r < 0 || r >= robotState.rows || c < 0 || c >= robotState.cols) return;
+    const k = k2(r, c);
+    robotState.labels[k] = robotState.labels[k] ? '' : 'А';
+    if (!robotState.labels[k]) delete robotState.labels[k];
+    drawRobot();
+  });
+
+  // 2. DRAWER (Чертёжник)
+  const DRAWER_COLORS = {
+    'черный':'#111827','чёрный':'#111827','белый':'#ffffff','синий':'#1d4ed8',
+    'красный':'#dc2626','зеленый':'#15803d','зелёный':'#15803d','желтый':'#ca8a04','жёлтый':'#ca8a04',
+    'оранжевый':'#ea580c','фиолетовый':'#7c3aed','голубой':'#0284c7','серый':'#64748b',
+    'розовый':'#db2777','коричневый':'#78350f'
+  };
+  const drawerState = { x: 0, y: 0, penDown: false, colorName: 'синий', color: '#1d4ed8', zoom: 28, panX: 0, panY: 0, lines: [], texts: [] };
+  function resetDrawer(clearAll = true) {
+    drawerState.x = 0; drawerState.y = 0; drawerState.penDown = false;
+    drawerState.colorName = 'синий'; drawerState.color = '#1d4ed8';
+    if (clearAll) { drawerState.lines = []; drawerState.texts = []; }
+    drawDrawer();
+  }
+  function drawDrawer() {
+    const stage = $('drawerStage'), canvas = $('drawerCanvas');
+    const w = Math.max(200, stage.clientWidth), h = Math.max(150, stage.clientHeight);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+    const dark = document.documentElement.dataset.theme === 'dark';
+    ctx.fillStyle = dark ? '#181b22' : '#d8ecd8';
+    ctx.fillRect(0, 0, w, h);
+    const ox = w / 2 + drawerState.panX, oy = h / 2 + drawerState.panY, s = drawerState.zoom;
+    ctx.strokeStyle = dark ? '#262c38' : '#b7d4b7'; ctx.lineWidth = 1;
+    const minX = Math.floor(-ox / s) - 1, maxX = Math.ceil((w - ox) / s) + 1;
+    const minY = Math.floor((oy - h) / s) - 1, maxY = Math.ceil(oy / s) + 1;
+    for (let gx = minX; gx <= maxX; gx++) { ctx.beginPath(); ctx.moveTo(ox + gx * s, 0); ctx.lineTo(ox + gx * s, h); ctx.stroke(); }
+    for (let gy = minY; gy <= maxY; gy++) { ctx.beginPath(); ctx.moveTo(0, oy - gy * s); ctx.lineTo(w, oy - gy * s); ctx.stroke(); }
+    ctx.strokeStyle = dark ? '#64748b' : '#2d5a2d'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, h); ctx.stroke();
+    ctx.fillStyle = dark ? '#94a3b8' : '#2d5a2d'; ctx.font = '10px monospace';
+    for (let gx = minX; gx <= maxX; gx++) if (gx !== 0) ctx.fillText(String(gx), ox + gx * s + 2, oy + 11);
+    for (let gy = minY; gy <= maxY; gy++) if (gy !== 0) ctx.fillText(String(gy), ox + 4, oy - gy * s - 2);
+    ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    for (const ln of drawerState.lines) {
+      ctx.strokeStyle = ln.color;
+      ctx.beginPath(); ctx.moveTo(ox + ln.x1 * s, oy - ln.y1 * s); ctx.lineTo(ox + ln.x2 * s, oy - ln.y2 * s); ctx.stroke();
+    }
+    ctx.font = 'bold 13px sans-serif';
+    for (const t of drawerState.texts) { ctx.fillStyle = t.color; ctx.fillText(t.text, ox + t.x * s, oy - t.y * s); }
+    const px = ox + drawerState.x * s, py = oy - drawerState.y * s;
+    ctx.strokeStyle = drawerState.penDown ? drawerState.color : '#222'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.stroke();
+    if (drawerState.penDown) { ctx.fillStyle = drawerState.color; ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill(); }
+    $('drawerStatus').textContent = `Позиция: (${+drawerState.x.toFixed(2)}, ${+drawerState.y.toFixed(2)}) | Перо: ${drawerState.penDown ? 'опущено' : 'поднято'} | Цвет: ${drawerState.colorName}`;
+    $('drawerLines').textContent = `Линий: ${drawerState.lines.length}`;
+  }
+
+  // 3. TURTLE (Черепаха)
+  const turtleState = { x: 0, y: 0, angle: 90, tailDown: false, zoom: 18, lines: [] };
+  function resetTurtle(clearAll = true) {
+    turtleState.x = 0; turtleState.y = 0; turtleState.angle = 90; turtleState.tailDown = false;
+    if (clearAll) turtleState.lines = [];
+    drawTurtle();
+  }
+  function drawTurtle() {
+    const stage = $('turtleStage'), canvas = $('turtleCanvas');
+    const w = Math.max(200, stage.clientWidth), h = Math.max(150, stage.clientHeight);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+    const dark = document.documentElement.dataset.theme === 'dark';
+    ctx.fillStyle = dark ? '#181b22' : '#d8ecd8';
+    ctx.fillRect(0, 0, w, h);
+    const ox = w / 2, oy = h / 2, s = turtleState.zoom;
+    ctx.strokeStyle = dark ? '#262c38' : '#b7d4b7'; ctx.lineWidth = 1;
+    const minX = Math.floor(-ox / s) - 1, maxX = Math.ceil((w - ox) / s) + 1;
+    const minY = Math.floor((oy - h) / s) - 1, maxY = Math.ceil(oy / s) + 1;
+    for (let gx = minX; gx <= maxX; gx++) { ctx.beginPath(); ctx.moveTo(ox + gx * s, 0); ctx.lineTo(ox + gx * s, h); ctx.stroke(); }
+    for (let gy = minY; gy <= maxY; gy++) { ctx.beginPath(); ctx.moveTo(0, oy - gy * s); ctx.lineTo(w, oy - gy * s); ctx.stroke(); }
+    ctx.strokeStyle = dark ? '#4ade80' : '#111111'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (const ln of turtleState.lines) {
+      ctx.beginPath(); ctx.moveTo(ox + ln.x1 * s, oy - ln.y1 * s); ctx.lineTo(ox + ln.x2 * s, oy - ln.y2 * s); ctx.stroke();
+    }
+    const px = ox + turtleState.x * s, py = oy - turtleState.y * s;
+    const rad = (-turtleState.angle * Math.PI) / 180;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(rad);
+    ctx.fillStyle = turtleState.tailDown ? '#15803d' : '#64748b';
+    ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-8, -7); ctx.lineTo(-4, 0); ctx.lineTo(-8, 7); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+    const heading = ((90 - turtleState.angle) % 360 + 360) % 360;
+    $('turtleStatus').textContent = `Позиция: (${+turtleState.x.toFixed(2)}, ${+turtleState.y.toFixed(2)}) | Курс: ${Math.round(heading)}° | Хвост: ${turtleState.tailDown ? 'опущен' : 'поднят'}`;
+    $('turtleLines').textContent = `Отрезков: ${turtleState.lines.length}`;
+  }
+
+  // 4. GRASSHOPPER (Кузнечик)
+  const hopperState = { pos: 0, start: 0, painted: new Set(), lastJump: null };
+  function resetHopper() { hopperState.pos = hopperState.start; hopperState.painted.clear(); hopperState.lastJump = null; drawHopper(); }
+  function drawHopper() {
+    const stage = $('hopperStage'), canvas = $('hopperCanvas');
+    const w = Math.max(200, stage.clientWidth), h = Math.max(150, stage.clientHeight);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+    const dark = document.documentElement.dataset.theme === 'dark';
+    ctx.fillStyle = dark ? '#181b22' : '#ffffff'; ctx.fillRect(0, 0, w, h);
+    const step = 34, centerVal = hopperState.pos, half = Math.floor(w / (2 * step)) + 1, cy = h * 0.62;
+    ctx.strokeStyle = dark ? '#64748b' : '#222'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+    for (let i = -half; i <= half; i++) {
+      const val = centerVal + i, x = w / 2 + i * step;
+      if (hopperState.painted.has(val)) { ctx.fillStyle = dark ? '#1d4ed8' : '#93c5fd'; ctx.fillRect(x - step / 2 + 2, cy - 18, step - 4, 18); }
+      ctx.strokeStyle = dark ? '#94a3b8' : '#444'; ctx.lineWidth = val === 0 ? 2.5 : 1.5;
+      ctx.beginPath(); ctx.moveTo(x, cy - 8); ctx.lineTo(x, cy + 8); ctx.stroke();
+      ctx.fillStyle = dark ? '#e2e8f0' : '#111'; ctx.font = val === centerVal ? 'bold 12px monospace' : '11px monospace';
+      ctx.textAlign = 'center'; ctx.fillText(String(val), x, cy + 23);
+    }
+    if (hopperState.lastJump) {
+      const dx = (hopperState.lastJump.from - centerVal) * step, x1 = w / 2 + dx, x2 = w / 2;
+      ctx.strokeStyle = '#d97706'; ctx.setLineDash([4, 3]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x1, cy - 18); ctx.quadraticCurveTo((x1 + x2) / 2, cy - 72, x2, cy - 18); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const hx = w / 2, hy = cy - 28;
+    ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.ellipse(hx, hy, 14, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    $('hopperStatus').textContent = `Позиция: ${hopperState.pos} | Закрашено точек: ${hopperState.painted.size}`;
+  }
+
+  // 5. WATER JUGS (Водолей)
+  const waterState = { cap: { A: 5, B: 3, C: 8 }, vol: { A: 0, B: 0, C: 0 } };
+  function resetWater() { waterState.vol = { A: 0, B: 0, C: 0 }; drawWater(); }
+  function drawWater() {
+    const stage = $('waterStage'), canvas = $('waterCanvas');
+    const w = Math.max(200, stage.clientWidth), h = Math.max(150, stage.clientHeight);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+    const dark = document.documentElement.dataset.theme === 'dark';
+    ctx.fillStyle = dark ? '#181b22' : '#eef4fa'; ctx.fillRect(0, 0, w, h);
+    const names = ['A', 'B', 'C'].filter(k => waterState.cap[k] > 0);
+    const maxCap = Math.max(...names.map(k => waterState.cap[k]), 1);
+    const maxH = Math.min(h - 90, 210);
+    const jugW = Math.min(82, Math.floor((w - 80) / names.length) - 24);
+    const gap = 30;
+    let x = (w - (names.length * jugW + (names.length - 1) * gap)) / 2;
+    const baseY = h - 40;
+    for (const k of names) {
+      const cap = waterState.cap[k], vol = waterState.vol[k];
+      const jh = Math.max(50, Math.round((cap / maxCap) * maxH)), topY = baseY - jh;
+      if (vol > 0) {
+        const lh = Math.round((vol / cap) * jh);
+        ctx.fillStyle = dark ? 'rgba(59,130,246,0.78)' : 'rgba(37,99,235,0.7)';
+        ctx.fillRect(x + 2, baseY - lh, jugW - 4, lh);
+      }
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.2)'; ctx.lineWidth = 1;
+      for (let i = 1; i < cap; i++) { const gy = baseY - Math.round((i / cap) * jh); ctx.beginPath(); ctx.moveTo(x + 2, gy); ctx.lineTo(x + 12, gy); ctx.stroke(); }
+      ctx.strokeStyle = dark ? '#cbd5e1' : '#1e293b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, baseY); ctx.lineTo(x + jugW, baseY); ctx.lineTo(x + jugW, topY); ctx.stroke();
+      ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a'; ctx.textAlign = 'center'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(k, x + jugW / 2, baseY + 19);
+      ctx.font = '12px monospace'; ctx.fillStyle = dark ? '#60a5fa' : '#1d4ed8';
+      ctx.fillText(`${vol} / ${cap} л`, x + jugW / 2, topY - 9);
+      x += jugW + gap;
+    }
+    $('waterStatus').textContent = names.map(k => `${k}: ${waterState.vol[k]}/${waterState.cap[k]} л`).join(' | ');
+  }
+
+  function redrawActiveExec() {
+    if (activeExec === 'robot') drawRobot();
+    else if (activeExec === 'drawer') drawDrawer();
+    else if (activeExec === 'turtle') drawTurtle();
+    else if (activeExec === 'hopper') drawHopper();
+    else if (activeExec === 'water') drawWater();
+  }
+  function switchExec(name) {
+    activeExec = name;
+    document.querySelectorAll('#execTabs .etab').forEach(t => t.classList.toggle('active', t.dataset.exec === name));
+    document.querySelectorAll('[data-exec-tb]').forEach(b => b.classList.toggle('active', b.dataset.execTb === name));
+    document.querySelectorAll('.exec-view').forEach(v => v.classList.toggle('active', v.id === 'exec-' + name));
+    const files = { robot: 'огэ_15_1.fil', drawer: 'чертёжник', turtle: 'черепаха', hopper: 'кузнечик', water: 'водолей' };
+    $('execFileTitle').textContent = files[name] || '';
+    setTimeout(redrawActiveExec, 0);
+  }
+  function resetAllExecutors() { resetRobot(); resetDrawer(true); resetTurtle(true); resetHopper(); resetWater(); }
+
+  /* ================= SYNTAX HIGHLIGHT & EDITOR ================= */
+  function highlightLine(line) {
+    let i = 0, out = '';
+    while (i < line.length) {
+      const ch = line[i];
+      if (ch === '|') { out += `<span style="color:var(--syn-comment);font-style:italic">${escapeHtml(line.slice(i))}</span>`; break; }
+      if (ch === '"' || ch === "'") {
+        let j = i + 1; while (j < line.length && line[j] !== ch) j++; if (j < line.length) j++;
+        out += `<span style="color:var(--syn-str)">${escapeHtml(line.slice(i, j))}</span>`; i = j; continue;
+      }
+      if (/[0-9]/.test(ch)) {
+        let j = i; while (j < line.length && /[0-9.]/.test(line[j])) j++;
+        out += `<span style="color:var(--syn-num)">${escapeHtml(line.slice(i, j))}</span>`; i = j; continue;
+      }
+      if (/[а-яА-ЯёЁa-zA-Z_]/.test(ch)) {
+        let j = i; while (j < line.length && /[а-яА-ЯёЁa-zA-Z0-9_]/.test(line[j])) j++;
+        const word = line.slice(i, j), nw = normWord(word);
+        if (KEYWORDS.has(nw)) out += `<span style="color:var(--syn-kw);font-weight:700">${escapeHtml(word)}</span>`;
+        else if (TYPES.has(nw)) out += `<span style="color:var(--syn-type);font-weight:700">${escapeHtml(word)}</span>`;
+        else if (CONSTS.has(nw)) out += `<span style="color:var(--syn-const);font-weight:700">${escapeHtml(word)}</span>`;
+        else if (EXEC_WORDS.has(nw)) out += `<span style="color:var(--syn-cmd)">${escapeHtml(word)}</span>`;
+        else out += escapeHtml(word);
+        i = j; continue;
+      }
+      out += escapeHtml(ch); i++;
+    }
+    return out || ' ';
+  }
+
+  function getCursorLine() {
+    const before = editorInput.value.slice(0, editorInput.selectionStart || 0);
+    const lines = before.split('\n');
+    return { line: lines.length, col: lines[lines.length - 1].length + 1 };
+  }
+
+  function renderEditor() {
+    const lines = editorInput.value.split('\n');
+    const cur = getCursorLine();
+    stCursor.textContent = `Стр: ${cur.line}, Кол: ${cur.col}`;
+    const errByLine = {};
+    for (const e of liveErrors) if (!errByLine[e.line]) errByLine[e.line] = e.msg;
+
+    let hl = '', gut = '', mar = '';
+    for (let i = 0; i < lines.length; i++) {
+      const ln = i + 1;
+      const isExec = currentExecLine === ln, isErr = !!errByLine[ln], isAct = cur.line === ln;
+      const cls = isExec ? 'exec' : (isErr ? 'err' : (isAct ? 'active' : ''));
+      const bp = activeBreakpoints.has(ln) ? ' bp' : '';
+      gut += `<div class="gutter-line ${cls}${bp}" data-line="${ln}">${ln}</div>`;
+      hl += `<span class="hl-line ${cls}">${highlightLine(lines[i])}</span>`;
+      const ann = marginAnnotations[ln];
+      if (isErr) mar += `<div class="margin-line err" title="${escapeHtml(errByLine[ln])}">${escapeHtml(errByLine[ln])}</div>`;
+      else if (ann) mar += `<div class="margin-line ${ann.kind}" title="${escapeHtml(ann.text)}">${escapeHtml(ann.text)}</div>`;
+      else mar += `<div class="margin-line"></div>`;
+    }
+    editorGutter.innerHTML = gut;
+    editorHighlights.innerHTML = hl;
+    editorMargin.innerHTML = mar;
+
+    editorInput.style.height = Math.max(editorScroll.clientHeight, lines.length * 24 + 28) + 'px';
+    const maxLen = lines.reduce((m, s) => Math.max(m, s.length), 40);
+    editorInput.style.width = Math.max(editorScroll.clientWidth, maxLen * 10.5 + 48) + 'px';
+    editorHighlights.style.width = editorInput.style.width;
+    editorHighlights.style.height = editorInput.style.height;
+    syncScroll();
+  }
+  function syncScroll() {
+    editorGutter.scrollTop = editorScroll.scrollTop;
+    editorMargin.scrollTop = editorScroll.scrollTop;
+  }
+
+  function autoIndentCode() {
+    const lines = editorInput.value.split('\n');
+    let indent = 0;
+    editorInput.value = lines.map(raw => {
+      const t = raw.trim();
+      const nw = normWord(t.split(/\s+/)[0] || '');
+      if (['кон','кц','кц_при','все','иначе','при'].includes(nw)) indent = Math.max(0, indent - 1);
+      const res = '  '.repeat(indent) + t;
+      if (['нач','нц','выбор','иначе','при'].includes(nw) || (nw === 'если' && /\bто\s*$/i.test(t))) indent++;
+      return res;
+    }).join('\n');
+    checkSyntaxDebounced(); renderEditor(); showToast('Отступы выровнены');
+  }
+  function insertAtCursor(text) {
+    const s = editorInput.selectionStart, e = editorInput.selectionEnd, val = editorInput.value;
+    editorInput.value = val.slice(0, s) + text + val.slice(e);
+    editorInput.selectionStart = editorInput.selectionEnd = s + text.length;
+    editorInput.focus(); checkSyntaxDebounced(); renderEditor();
+  }
+
+  /* ================= PARSER & INTERPRETER ================= */
+  function tokenizeLine(raw, lineNo) {
+    const tokens = []; let i = 0;
+    while (i < raw.length) {
+      const ch = raw[i];
+      if (ch === ' ' || ch === '\t' || ch === '\r') { i++; continue; }
+      if (ch === '|') break;
+      if (ch === '"' || ch === "'") {
+        let j = i + 1, str = '';
+        while (j < raw.length && raw[j] !== ch) str += raw[j++];
+        if (j >= raw.length) throw { line: lineNo, msg: 'Незакрытая строка' };
+        tokens.push({ type: 'STR', val: str, line: lineNo }); i = j + 1; continue;
+      }
+      if (/[0-9]/.test(ch)) {
+        let j = i, num = '';
+        while (j < raw.length && /[0-9]/.test(raw[j])) num += raw[j++];
+        if (raw[j] === '.' && /[0-9]/.test(raw[j + 1] || '')) { num += raw[j++]; while (j < raw.length && /[0-9]/.test(raw[j])) num += raw[j++]; }
+        tokens.push({ type: 'NUM', val: Number(num), line: lineNo }); i = j; continue;
+      }
+      if (/[а-яА-ЯёЁa-zA-Z_]/.test(ch)) {
+        let j = i; while (j < raw.length && /[а-яА-ЯёЁa-zA-Z0-9_]/.test(raw[j])) j++;
+        const word = raw.slice(i, j);
+        tokens.push({ type: 'ID', val: word, norm: normWord(word), line: lineNo }); i = j; continue;
+      }
+      const two = raw.slice(i, i + 2);
+      if ([':=','<=','>=','<>','!=','**','=='].includes(two)) {
+        tokens.push({ type: 'OP', val: two === '==' ? '=' : (two === '!=' ? '<>' : two), line: lineNo }); i += 2; continue;
+      }
+      if ('+-*/(),:;[]<>=^'.includes(ch)) { tokens.push({ type: 'OP', val: ch, line: lineNo }); i++; continue; }
+      throw { line: lineNo, msg: `Недопустимый символ '${ch}'` };
+    }
+    return tokens;
+  }
+
+  function parseProgram(source) {
+    const rawLines = source.split('\n'), uses = new Set(), algs = [], errors = [], allTokens = [];
+    for (let idx = 0; idx < rawLines.length; idx++) {
+      try { const toks = tokenizeLine(rawLines[idx], idx + 1); if (toks.length) allTokens.push({ line: idx + 1, toks }); }
+      catch (e) { errors.push({ line: e.line, msg: e.msg }); }
+    }
+    let p = 0;
+    const cur = () => allTokens[p];
+    const peekWord = (n = 0) => (cur() && cur().toks[n] && cur().toks[n].type === 'ID') ? cur().toks[n].norm : '';
+
+    function parseBlock(stopWords) {
+      const stmts = [];
+      while (p < allTokens.length) {
+        const lineObj = cur(), fw = lineObj.toks[0].type === 'ID' ? lineObj.toks[0].norm : '';
+        if (stopWords.includes(fw)) break;
+        if (fw === 'алг') { errors.push({ line: lineObj.line, msg: 'Не хватает "кон"' }); break; }
+        p++; const node = parseStatement(lineObj); if (node) stmts.push(node);
+      }
+      return stmts;
+    }
+
+    function parseStatement(lineObj) {
+      const toks = lineObj.toks, line = lineObj.line, fw = toks[0].type === 'ID' ? toks[0].norm : '';
+      if (['цел','вещ','лог','сим','лит'].includes(fw)) {
+        const isArr = toks[1] && toks[1].type === 'ID' && toks[1].norm === 'таб';
+        return { kind: 'decl', varType: fw, isArr, toks: toks.slice(isArr ? 2 : 1), line };
+      }
+      if (fw === 'дано' || fw === 'надо' || fw === 'утв') return { kind: 'assert', sub: fw, expr: toks.slice(1), line };
+      if (fw === 'выход') return { kind: 'exit', line };
+      if (fw === 'вывод') return { kind: 'output', args: toks.slice(1), line };
+      if (fw === 'ввод') return { kind: 'input', args: toks.slice(1), line };
+      if (fw === 'если') {
+        const thenIdx = toks.findIndex(t => t.type === 'ID' && t.norm === 'то');
+        if (thenIdx === -1) { errors.push({ line, msg: 'В "если" отсутствует "то"' }); return null; }
+        const cond = toks.slice(1, thenIdx), after = toks.slice(thenIdx + 1);
+        if (after.length > 0) {
+          const allIdx = after.findIndex(t => t.type === 'ID' && t.norm === 'все');
+          const body = allIdx !== -1 ? after.slice(0, allIdx) : after;
+          const elseIdx = body.findIndex(t => t.type === 'ID' && t.norm === 'иначе');
+          const tb = elseIdx !== -1 ? [parseStatement({ line, toks: body.slice(0, elseIdx) })] : [parseStatement({ line, toks: body })];
+          const eb = elseIdx !== -1 ? [parseStatement({ line, toks: body.slice(elseIdx + 1) })] : [];
+          return { kind: 'if', cond, thenBranch: tb.filter(Boolean), elseBranch: eb.filter(Boolean), line };
+        }
+        const thenBranch = parseBlock(['иначе', 'все']);
+        let elseBranch = [];
+        if (cur() && peekWord() === 'иначе') {
+          const el = cur(); p++;
+          if (el.toks.length > 1) { const s = parseStatement({ line: el.line, toks: el.toks.slice(1) }); if (s) elseBranch.push(s); }
+          elseBranch.push(...parseBlock(['все']));
+        }
+        if (cur() && peekWord() === 'все') p++; else errors.push({ line, msg: 'Не закрыто "если" (ожидалось "все")' });
+        return { kind: 'if', cond, thenBranch, elseBranch, line };
+      }
+      if (fw === 'выбор') {
+        const cases = []; let elseBranch = [];
+        while (p < allTokens.length) {
+          const cl = cur(), w = peekWord();
+          if (w === 'при') {
+            p++;
+            const ci = cl.toks.findIndex(t => t.type === 'OP' && t.val === ':');
+            if (ci === -1) { errors.push({ line: cl.line, msg: 'В "при" ожидалось ":"' }); continue; }
+            const body = [];
+            if (cl.toks.length > ci + 1) { const s = parseStatement({ line: cl.line, toks: cl.toks.slice(ci + 1) }); if (s) body.push(s); }
+            body.push(...parseBlock(['при', 'иначе', 'все']));
+            cases.push({ cond: cl.toks.slice(1, ci), body, line: cl.line });
+          } else if (w === 'иначе') {
+            p++;
+            if (cl.toks.length > 1) { const s = parseStatement({ line: cl.line, toks: cl.toks.slice(1) }); if (s) elseBranch.push(s); }
+            elseBranch.push(...parseBlock(['все'])); break;
+          } else if (w === 'все') break;
+          else { errors.push({ line: cl.line, msg: 'В "выбор" ожидалось "при"/"иначе"/"все"' }); p++; }
+        }
+        if (cur() && peekWord() === 'все') p++; else errors.push({ line, msg: 'Не закрыт "выбор" (ожидалось "все")' });
+        return { kind: 'choice', cases, elseBranch, line };
+      }
+      if (fw === 'нц') {
+        const h = toks.slice(1);
+        let loopType = 'infinite', cond = null, varName = null, fromExpr = null, toExpr = null, stepExpr = null, countExpr = null;
+        if (h.length && h[0].type === 'ID' && h[0].norm === 'пока') { loopType = 'while'; cond = h.slice(1); }
+        else if (h.length && h[0].type === 'ID' && h[0].norm === 'для') {
+          loopType = 'for'; varName = h[1] && h[1].type === 'ID' ? h[1].val : null;
+          const ot = h.findIndex(t => t.type === 'ID' && t.norm === 'от');
+          const d = h.findIndex(t => t.type === 'ID' && t.norm === 'до');
+          const st = h.findIndex(t => t.type === 'ID' && t.norm === 'шаг');
+          if (!varName || ot === -1 || d === -1) errors.push({ line, msg: 'Ошибка в заголовке "нц для"' });
+          else { fromExpr = h.slice(ot + 1, d); toExpr = st !== -1 ? h.slice(d + 1, st) : h.slice(d + 1); if (st !== -1) stepExpr = h.slice(st + 1); }
+        } else if (h.length && h[h.length - 1].type === 'ID' && h[h.length - 1].norm === 'раз') {
+          loopType = 'times'; countExpr = h.slice(0, -1);
+        } else if (h.length) errors.push({ line, msg: 'Неверный заголовок цикла "нц"' });
+        const body = parseBlock(['кц', 'кц_при']);
+        let postCond = null;
+        if (cur() && peekWord() === 'кц_при') { loopType = 'until'; postCond = cur().toks.slice(1); p++; }
+        else if (cur() && peekWord() === 'кц') p++;
+        else errors.push({ line, msg: 'Не закрыт цикл "нц" (ожидалось "кц")' });
+        return { kind: 'loop', loopType, cond, postCond, varName, fromExpr, toExpr, stepExpr, countExpr, body, line };
+      }
+      const ai = toks.findIndex(t => t.type === 'OP' && t.val === ':=');
+      if (ai !== -1) return { kind: 'assign', lhs: toks.slice(0, ai), rhs: toks.slice(ai + 1), line };
+      return { kind: 'call', toks, line };
+    }
+
+    while (p < allTokens.length) {
+      const lo = cur(), fw = peekWord();
+      if (fw === 'использовать') { p++; const ex = lo.toks.slice(1).map(t => t.norm || t.val).join(' '); if (ex) uses.add(ex); continue; }
+      if (fw === 'алг') {
+        p++; const toks = lo.toks.slice(1); let retType = null, idx = 0;
+        if (toks[0] && toks[0].type === 'ID' && ['цел','вещ','лог','сим','лит'].includes(toks[0].norm)) { retType = toks[0].norm; idx = 1; }
+        const pi = toks.findIndex(t => t.type === 'OP' && t.val === '(');
+        const algName = (pi !== -1 ? toks.slice(idx, pi) : toks.slice(idx)).map(t => t.val).join(' ').trim() || 'Главный';
+        const params = [];
+        if (pi !== -1) {
+          const ci = toks.findIndex(t => t.type === 'OP' && t.val === ')');
+          let mode = 'арг', pt = 'цел', isArr = false;
+          for (const tk of toks.slice(pi + 1, ci !== -1 ? ci : toks.length)) {
+            if (tk.type === 'OP' && (tk.val === ',' || tk.val === ';')) continue;
+            if (tk.type === 'ID' && ['арг','рез','аргрез'].includes(tk.norm)) { mode = tk.norm; continue; }
+            if (tk.type === 'ID' && ['цел','вещ','лог','сим','лит'].includes(tk.norm)) { pt = tk.norm; isArr = false; continue; }
+            if (tk.type === 'ID' && tk.norm === 'таб') { isArr = true; continue; }
+            if (tk.type === 'ID') params.push({ name: tk.val, norm: tk.norm, mode, type: pt, isArr });
+          }
+        }
+        const preAsserts = [];
+        while (p < allTokens.length && ['дано','надо'].includes(peekWord())) {
+          const al = cur(); p++; preAsserts.push({ kind: 'assert', sub: al.toks[0].norm, expr: al.toks.slice(1), line: al.line });
+        }
+        let body = [];
+        if (cur() && peekWord() === 'нач') {
+          p++; body = parseBlock(['кон']);
+          if (cur() && peekWord() === 'кон') p++; else errors.push({ line: lo.line, msg: `В "${algName}" отсутствует "кон"` });
+        } else errors.push({ line: lo.line, msg: `В "${algName}" ожидалось "нач"` });
+        algs.push({ name: algName, norm: normWord(algName), retType, params, preAsserts, body, line: lo.line });
+        continue;
+      }
+      const stmt = parseStatement(lo); p++;
+      if (stmt) {
+        if (!algs.length) algs.push({ name: 'Главный', norm: 'главный', retType: null, params: [], preAsserts: [], body: [], line: lo.line });
+        algs[0].body.push(stmt);
+      }
+    }
+    return { uses, algs, errors };
+  }
+
+  function defaultValForType(t) { return (t === 'цел' || t === 'вещ') ? 0 : (t === 'лог' ? false : ''); }
+  function makeArray(varType, bounds) {
+    return {
+      __isKumArray: true, type: varType, bounds, data: new Map(),
+      get(idx) {
+        for (let i = 0; i < bounds.length; i++) if (idx[i] < bounds[i].lo || idx[i] > bounds[i].hi) throw new Error(`Индекс ${idx[i]} вне [${bounds[i].lo}:${bounds[i].hi}]`);
+        const k = idx.join(','); return this.data.has(k) ? this.data.get(k) : defaultValForType(this.type);
+      },
+      set(idx, v) {
+        for (let i = 0; i < bounds.length; i++) if (idx[i] < bounds[i].lo || idx[i] > bounds[i].hi) throw new Error(`Индекс ${idx[i]} вне [${bounds[i].lo}:${bounds[i].hi}]`);
+        this.data.set(idx.join(','), v);
+      },
+      toString() {
+        if (bounds.length === 1) {
+          const items = [];
+          for (let i = bounds[0].lo; i <= Math.min(bounds[0].hi, bounds[0].lo + 10); i++) items.push(formatVal(this.get([i])));
+          if (bounds[0].hi - bounds[0].lo >= 11) items.push('...');
+          return `[${items.join(', ')}]`;
+        }
+        return `таблица (${bounds.map(b => `${b.lo}:${b.hi}`).join(', ')})`;
+      }
+    };
+  }
+  function formatVal(v) {
+    if (typeof v === 'boolean') return v ? 'да' : 'нет';
+    if (v && v.__isKumArray) return v.toString();
+    if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(+v.toPrecision(12));
+    return String(v ?? '');
+  }
+  function resolveBuiltin(name, args) {
+    const n = normWord(name), num = i => Number(args[i]);
+    switch (n) {
+      case 'abs': case 'iabs': return Math.abs(num(0));
+      case 'sign': return Math.sign(num(0));
+      case 'int': return Math.trunc(num(0));
+      case 'sin': return Math.sin(num(0));
+      case 'cos': return Math.cos(num(0));
+      case 'tg': return Math.tan(num(0));
+      case 'ctg': return 1 / Math.tan(num(0));
+      case 'arcsin': return Math.asin(num(0));
+      case 'arccos': return Math.acos(num(0));
+      case 'arctg': return Math.atan(num(0));
+      case 'arcctg': return Math.PI / 2 - Math.atan(num(0));
+      case 'sqrt': if (num(0) < 0) throw new Error('Корень из отрицательного числа'); return Math.sqrt(num(0));
+      case 'ln': return Math.log(num(0));
+      case 'lg': return Math.log10(num(0));
+      case 'exp': return Math.exp(num(0));
+      case 'div': if (num(1) === 0) throw new Error('Деление на ноль'); return Math.floor(num(0) / num(1));
+      case 'mod': if (num(1) === 0) throw new Error('Деление на ноль'); return ((num(0) % num(1)) + num(1)) % num(1);
+      case 'max': return Math.max(...args.map(Number));
+      case 'min': return Math.min(...args.map(Number));
+      case 'rnd': return Math.random() * num(0);
+      case 'irnd': return Math.floor(Math.random() * num(0)) + 1;
+      case 'rand': return num(0) + Math.random() * (num(1) - num(0));
+      case 'irand': return Math.floor(Math.random() * (num(1) - num(0) + 1)) + Math.trunc(num(0));
+      case 'длин': return String(args[0]).length;
+      case 'поз': { const idx = String(args[1]).indexOf(String(args[0])); return idx === -1 ? 0 : idx + 1; }
+      case 'код': case 'юникод': return String(args[0]).charCodeAt(0) || 0;
+      case 'символ': return String.fromCharCode(num(0));
+      case 'цел_в_лит': return String(Math.trunc(num(0)));
+      case 'вещ_в_лит': return String(num(0));
+      case 'лит_в_цел': { const v = parseInt(args[0], 10); if (isNaN(v)) throw new Error('Нельзя преобразовать в цел'); return v; }
+      case 'лит_в_вещ': { const v = parseFloat(args[0]); if (isNaN(v)) throw new Error('Нельзя преобразовать в вещ'); return v; }
+      default: return undefined;
+    }
+  }
+
+  async function runProgram(mode) {
+    if (runtime && runtime.paused) {
+      runtime.mode = mode; runtime.paused = false;
+      if (runtime.stepResolve) { const r = runtime.stepResolve; runtime.stepResolve = null; r(); }
+      updateButtons(true, false); setStatus('running', 'Выполняется');
+      return;
+    }
+    if (runtime) return;
+
+    const prog = parseProgram(editorInput.value);
+    liveErrors = prog.errors; renderErrors();
+    if (prog.errors.length) {
+      setStatus('error', 'Ошибка');
+      stErrMsg.textContent = prog.errors[0].msg;
+      setDrawerExpanded(true); switchBottomTab('fix');
+      renderEditor(); return;
+    }
+    if (!prog.algs.length) { showToast('Программа пуста'); return; }
+
+    if (prog.uses.has('робот')) switchExec('robot');
+    else if (prog.uses.has('чертежник')) switchExec('drawer');
+    else if (prog.uses.has('черепаха')) switchExec('turtle');
+    else if (prog.uses.has('кузнечик')) switchExec('hopper');
+    else if (prog.uses.has('водолей')) switchExec('water');
+
+    clearConsole(); resetAllExecutors();
+    const t0 = performance.now();
+    const algMap = new Map(prog.algs.map(a => [a.norm, a]));
+    const ctx = { aborted: false, paused: false, mode, stepResolve: null, callDepth: 0, stepOverDepth: null, scopes: [], _ticks: 0 };
+    runtime = ctx;
+    updateButtons(true, false);
+    setStatus('running', mode === 'stepInto' || mode === 'stepOver' ? 'Отладка' : 'Выполняется');
+    stErrMsg.textContent = 'Ошибок нет';
+
+    const lookupVar = n => { for (let i = ctx.scopes.length - 1; i >= 0; i--) if (ctx.scopes[i].vars.has(n)) return ctx.scopes[i].vars.get(n); return null; };
+    const updateInspector = () => {
+      const rows = [];
+      for (const sc of ctx.scopes) sc.vars.forEach(en => {
+        rows.push(`<tr><td>${escapeHtml(en.name)}</td><td class="typ">${escapeHtml(en.type + (en.isArr ? ' таб' : ''))}</td><td>${escapeHtml(sc.name)}</td><td class="val">${escapeHtml(formatVal(en.val))}</td></tr>`);
+      });
+      varsBody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="4" class="con-sys">Нет величин.</td></tr>';
+    };
+
+    async function pauseAtLine(line, depth) {
+      if (ctx.aborted) throw { __abort: true };
+      currentExecLine = line; renderEditor(); updateInspector();
+      const shouldStep = ctx.mode === 'stepInto' || (ctx.mode === 'stepOver' && (ctx.stepOverDepth === null || depth <= ctx.stepOverDepth)) || activeBreakpoints.has(line) || ctx.paused;
+      if (shouldStep) {
+        ctx.paused = true; ctx.stepOverDepth = depth;
+        updateButtons(true, true); setStatus('paused', `Пауза (стр. ${line})`);
+        await new Promise(res => { ctx.stepResolve = res; });
+        if (ctx.aborted) throw { __abort: true }; return;
+      }
+      if (ctx.mode === 'run') { const d = Number(speedSlider.max) - Number(speedSlider.value); if (d > 0) await new Promise(r => setTimeout(r, d)); }
+      else if (++ctx._ticks % 50 === 0) await new Promise(r => setTimeout(r, 0));
+      if (ctx.aborted) throw { __abort: true };
+    }
+
+    function requestInput(promptName) {
+      setDrawerExpanded(true); switchBottomTab('console');
+      return new Promise((resolve, reject) => {
+        consoleInputLabel.textContent = `ввод ${promptName}:`;
+        consoleInput.value = ''; consoleInputRow.classList.add('active');
+        setTimeout(() => consoleInput.focus(), 0);
+        const done = () => { cleanup(); const v = consoleInput.value; consoleAppend(v + '\n', 'con-in-echo'); resolve(v); };
+        const onKey = e => { if (e.key === 'Enter') done(); };
+        const cleanup = () => { consoleInputRow.classList.remove('active'); consoleInputSubmit.removeEventListener('click', done); consoleInput.removeEventListener('keydown', onKey); };
+        ctx.cancelInput = () => { cleanup(); reject({ __abort: true }); };
+        consoleInputSubmit.addEventListener('click', done); consoleInput.addEventListener('keydown', onKey);
+      });
+    }
+
+    function readSensor(words) {
+      const s = words.map(w => w.norm).join(' ');
+      if (s === 'сверху свободно' || s === 'сверху не стена') return robotCanMove('up');
+      if (s === 'снизу свободно' || s === 'снизу не стена') return robotCanMove('down');
+      if (s === 'слева свободно' || s === 'слева не стена') return robotCanMove('left');
+      if (s === 'справа свободно' || s === 'справа не стена') return robotCanMove('right');
+      if (s === 'сверху стена' || s === 'сверху не свободно') return !robotCanMove('up');
+      if (s === 'снизу стена' || s === 'снизу не свободно') return !robotCanMove('down');
+      if (s === 'слева стена' || s === 'слева не свободно') return !robotCanMove('left');
+      if (s === 'справа стена' || s === 'справа не свободно') return !robotCanMove('right');
+      if (s === 'клетка закрашена' || s === 'клетка не чистая') return robotState.painted.has(k2(robotState.r, robotState.c));
+      if (s === 'клетка чистая' || s === 'клетка не закрашена') return !robotState.painted.has(k2(robotState.r, robotState.c));
+      if (s === 'не свободно') return !(robotCanMove('up') && robotCanMove('down') && robotCanMove('left') && robotCanMove('right'));
+      if (s === 'свободно') return robotCanMove('up') && robotCanMove('down') && robotCanMove('left') && robotCanMove('right');
+      if (s === 'температура') return 20;
+      if (s === 'радиация') return 0;
+      if (s === 'размер a') return waterState.cap.A;
+      if (s === 'размер b') return waterState.cap.B;
+      if (s === 'размер c') return waterState.cap.C;
+      if (s === 'в сосуде a') return waterState.vol.A;
+      if (s === 'в сосуде b') return waterState.vol.B;
+      if (s === 'в сосуде c') return waterState.vol.C;
+      return undefined;
+    }
+
+    function splitTopLevel(toks, sep) {
+      const res = []; let cur = [], depth = 0;
+      for (const t of toks) {
+        if (t.val === '(' || t.val === '[') depth++;
+        else if (t.val === ')' || t.val === ']') depth--;
+        if (t.val === sep && depth === 0) { res.push(cur); cur = []; } else cur.push(t);
+      }
+      if (cur.length) res.push(cur);
+      return res;
+    }
+
+    async function evalExpr(toks) {
+      let i = 0; const p = () => toks[i];
+      async function parseOr() { let l = await parseAnd(); while (p() && p().type === 'ID' && p().norm === 'или') { i++; l = Boolean(l) || Boolean(await parseAnd()); } return l; }
+      async function parseAnd() { let l = await parseNot(); while (p() && p().type === 'ID' && p().norm === 'и') { i++; l = Boolean(l) && Boolean(await parseNot()); } return l; }
+      async function parseNot() { if (p() && p().type === 'ID' && p().norm === 'не') { i++; return !Boolean(await parseNot()); } return await parseCmp(); }
+      async function parseCmp() {
+        let l = await parseAdd();
+        if (p() && p().type === 'OP' && ['=','<>','<','>','<=','>='].includes(p().val)) {
+          const op = p().val; i++; const r = await parseAdd();
+          return op === '=' ? l === r : op === '<>' ? l !== r : op === '<' ? l < r : op === '>' ? l > r : op === '<=' ? l <= r : l >= r;
+        }
+        return l;
+      }
+      async function parseAdd() {
+        let l = await parseMul();
+        while (p() && p().type === 'OP' && (p().val === '+' || p().val === '-')) {
+          const op = p().val; i++; const r = await parseMul();
+          l = op === '+' ? (typeof l === 'string' || typeof r === 'string' ? String(l) + String(r) : Number(l) + Number(r)) : Number(l) - Number(r);
+        }
+        return l;
+      }
+      async function parseMul() {
+        let l = await parsePow();
+        while (p() && ((p().type === 'OP' && (p().val === '*' || p().val === '/')) || (p().type === 'ID' && (p().norm === 'div' || p().norm === 'mod')))) {
+          const tk = p();
+          if (tk.type === 'ID' && toks[i + 1] && toks[i + 1].val === '(') break;
+          i++; const r = await parsePow();
+          if (tk.val === '*') l = Number(l) * Number(r);
+          else if (tk.val === '/') { if (Number(r) === 0) throw new Error('Деление на ноль'); l = Number(l) / Number(r); }
+          else if (tk.norm === 'div') { if (Number(r) === 0) throw new Error('Деление на ноль'); l = Math.floor(Number(l) / Number(r)); }
+          else { if (Number(r) === 0) throw new Error('Деление на ноль'); l = ((Number(l) % Number(r)) + Number(r)) % Number(r); }
+        }
+        return l;
+      }
+      async function parsePow() { let l = await parseUnary(); if (p() && p().type === 'OP' && p().val === '**') { i++; l = Math.pow(Number(l), Number(await parsePow())); } return l; }
+      async function parseUnary() { if (p() && p().val === '-') { i++; return -Number(await parseUnary()); } if (p() && p().val === '+') { i++; return +Number(await parseUnary()); } return await parsePrimary(); }
+      async function parsePrimary() {
+        const tk = p(); if (!tk) throw new Error('Неожиданный конец выражения');
+        if (tk.type === 'NUM' || tk.type === 'STR') { i++; return tk.val; }
+        if (tk.val === '(') { i++; const v = await parseOr(); if (!p() || p().val !== ')') throw new Error('Не закрыта скобка ")"'); i++; return v; }
+        if (tk.type === 'ID') {
+          if (tk.norm === 'да') { i++; return true; }
+          if (tk.norm === 'нет') { i++; return false; }
+          if (i + 2 < toks.length && toks[i + 1].type === 'ID' && toks[i + 2].type === 'ID') { const s3 = readSensor([toks[i], toks[i + 1], toks[i + 2]]); if (s3 !== undefined) { i += 3; return s3; } }
+          if (i + 1 < toks.length && toks[i + 1].type === 'ID') { const s2 = readSensor([toks[i], toks[i + 1]]); if (s2 !== undefined) { i += 2; return s2; } }
+          const s1 = readSensor([tk]); if (s1 !== undefined) { i++; return s1; }
+          if (toks[i + 1] && toks[i + 1].val === '(') {
+            const fn = tk.val; i += 2; const args = [];
+            if (p() && p().val !== ')') {
+              while (true) {
+                const st = i; let depth = 0;
+                while (i < toks.length) {
+                  if (toks[i].val === '(' || toks[i].val === '[') depth++;
+                  else if (toks[i].val === ')' || toks[i].val === ']') { if (depth === 0) break; depth--; }
+                  else if (toks[i].val === ',' && depth === 0) break;
+                  i++;
+                }
+                args.push(await evalExpr(toks.slice(st, i)));
+                if (p() && p().val === ',') { i++; continue; } break;
+              }
+            }
+            if (!p() || p().val !== ')') throw new Error(`Ожидалось ")" после ${fn}`); i++;
+            const b = resolveBuiltin(fn, args); if (b !== undefined) return b;
+            const ua = algMap.get(normWord(fn)); if (ua) return await callAlg(ua, args);
+            throw new Error(`Неизвестная функция: ${fn}`);
+          }
+          const ve = lookupVar(tk.norm); if (!ve) throw new Error(`Необъявленная величина: ${tk.val}`); i++;
+          if (p() && p().val === '[') {
+            i++; const st = i; let depth = 0;
+            while (i < toks.length) { if (toks[i].val === '[' || toks[i].val === '(') depth++; else if (toks[i].val === ']' && depth === 0) break; else if (toks[i].val === ']' || toks[i].val === ')') depth--; i++; }
+            const sub = toks.slice(st, i); i++;
+            if (typeof ve.val === 'string') {
+              const col = sub.findIndex(t => t.val === ':');
+              if (col !== -1) return ve.val.slice(Math.trunc(Number(await evalExpr(sub.slice(0, col)))) - 1, Math.trunc(Number(await evalExpr(sub.slice(col + 1)))));
+              return ve.val[Math.trunc(Number(await evalExpr(sub))) - 1] || '';
+            }
+            if (ve.val && ve.val.__isKumArray) {
+              const idxs = []; for (const part of splitTopLevel(sub, ',')) idxs.push(Math.trunc(Number(await evalExpr(part))));
+              return ve.val.get(idxs);
+            }
+          }
+          return ve.val;
+        }
+        throw new Error(`Неожиданный токен: ${tk.val}`);
+      }
+      return await parseOr();
+    }
+
+    async function execCommand(toks) {
+      const full = toks.map(t => t.norm || t.val).join(' ');
+      if (full === 'вверх') { robotMove('up'); return; }
+      if (full === 'вниз') { robotMove('down'); return; }
+      if (full === 'влево') { robotMove('left'); return; }
+      if (full === 'вправо') { robotMove('right'); return; }
+      if (full === 'закрасить') { robotState.painted.add(k2(robotState.r, robotState.c)); drawRobot(); return; }
+      if (full === 'опустить перо') { drawerState.penDown = true; drawDrawer(); return; }
+      if (full === 'поднять перо') { drawerState.penDown = false; drawDrawer(); return; }
+      if (full.startsWith('сместиться в точку') || full.startsWith('сместиться на вектор')) {
+        const isVec = full.startsWith('сместиться на вектор');
+        const pi = toks.findIndex(t => t.val === '('), ci = toks.findIndex(t => t.val === ')');
+        const parts = splitTopLevel(toks.slice(pi + 1, ci), ',');
+        const nx = Number(await evalExpr(parts[0])), ny = Number(await evalExpr(parts[1]));
+        const x2 = isVec ? drawerState.x + nx : nx, y2 = isVec ? drawerState.y + ny : ny;
+        if (drawerState.penDown) drawerState.lines.push({ x1: drawerState.x, y1: drawerState.y, x2, y2, color: drawerState.color });
+        drawerState.x = x2; drawerState.y = y2; drawDrawer(); return;
+      }
+      if (full.startsWith('установить цвет')) {
+        const pi = toks.findIndex(t => t.val === '('), ci = toks.findIndex(t => t.val === ')');
+        const val = String(await evalExpr(toks.slice(pi + 1, ci))).toLowerCase().trim();
+        drawerState.colorName = val; drawerState.color = DRAWER_COLORS[val] || val || '#1d4ed8'; drawDrawer(); return;
+      }
+      if (toks[0].norm === 'написать') {
+        const pi = toks.findIndex(t => t.val === '('), ci = toks.findIndex(t => t.val === ')');
+        const parts = splitTopLevel(toks.slice(pi + 1, ci), ',');
+        drawerState.texts.push({ x: Number(await evalExpr(parts[0])), y: Number(await evalExpr(parts[1])), text: String(await evalExpr(parts[2])), color: drawerState.color });
+        drawDrawer(); return;
+      }
+      if (full === 'опустить хвост') { turtleState.tailDown = true; drawTurtle(); return; }
+      if (full === 'поднять хвост') { turtleState.tailDown = false; drawTurtle(); return; }
+      if (toks[0].norm === 'вперед' || toks[0].norm === 'назад') {
+        const pi = toks.findIndex(t => t.val === '('), ci = toks.findIndex(t => t.val === ')');
+        const d = Number(await evalExpr(toks.slice(pi + 1, ci)));
+        if (activeExec === 'hopper') {
+          const from = hopperState.pos;
+          hopperState.pos += toks[0].norm === 'вперед' ? Math.trunc(d) : -Math.trunc(d);
+          hopperState.lastJump = { from, to: hopperState.pos }; drawHopper(); return;
+        }
+        const dir = toks[0].norm === 'вперед' ? d : -d, rad = (turtleState.angle * Math.PI) / 180;
+        const x2 = turtleState.x + dir * Math.cos(rad), y2 = turtleState.y + dir * Math.sin(rad);
+        if (turtleState.tailDown) turtleState.lines.push({ x1: turtleState.x, y1: turtleState.y, x2, y2 });
+        turtleState.x = x2; turtleState.y = y2; drawTurtle(); return;
+      }
+      if ((toks[0].norm === 'влево' || toks[0].norm === 'вправо') && toks[1] && toks[1].val === '(') {
+        const ci = toks.findIndex(t => t.val === ')');
+        const deg = Number(await evalExpr(toks.slice(2, ci)));
+        turtleState.angle += toks[0].norm === 'влево' ? deg : -deg; drawTurtle(); return;
+      }
+      if (full === 'перекрасить') {
+        hopperState.painted.has(hopperState.pos) ? hopperState.painted.delete(hopperState.pos) : hopperState.painted.add(hopperState.pos);
+        drawHopper(); return;
+      }
+      const fm = full.match(/^наполнить ([abc])$/);
+      if (fm) { const k = fm[1].toUpperCase(); waterState.vol[k] = waterState.cap[k]; drawWater(); return; }
+      const em = full.match(/^вылить ([abc])$/);
+      if (em) { waterState.vol[em[1].toUpperCase()] = 0; drawWater(); return; }
+      const pm = full.match(/^перелить из ([abc]) в ([abc])$/);
+      if (pm) {
+        const a = pm[1].toUpperCase(), b = pm[2].toUpperCase();
+        const amt = Math.min(waterState.vol[a], waterState.cap[b] - waterState.vol[b]);
+        waterState.vol[a] -= amt; waterState.vol[b] += amt; drawWater(); return;
+      }
+      const pi = toks.findIndex(t => t.val === '(');
+      const ua = algMap.get((pi !== -1 ? toks.slice(0, pi) : toks).map(t => t.norm || t.val).join(' '));
+      if (ua) {
+        const args = [];
+        if (pi !== -1) {
+          const ci = toks.findIndex((t, idx) => idx > pi && t.val === ')');
+          for (const part of splitTopLevel(toks.slice(pi + 1, ci !== -1 ? ci : toks.length), ',')) args.push(await evalExpr(part));
+        }
+        await callAlg(ua, args); return;
+      }
+      throw new Error(`Неизвестная команда: "${toks.map(t => t.val).join(' ')}"`);
+    }
+
+    async function execBlock(stmts, depth) {
+      for (const s of stmts) { if (await execStmt(s, depth) === 'EXIT') return 'EXIT'; }
+      return null;
+    }
+
+    async function execStmt(s, depth) {
+      await pauseAtLine(s.line, depth);
+      try {
+        if (s.kind === 'decl') {
+          const scope = ctx.scopes[ctx.scopes.length - 1];
+          for (const part of splitTopLevel(s.toks, ',')) {
+            if (!part.length) continue;
+            if (s.isArr) {
+              const bo = part.findIndex(t => t.val === '['), bc = part.findIndex(t => t.val === ']');
+              const bounds = [];
+              for (const dp of splitTopLevel(part.slice(bo + 1, bc), ',')) {
+                const col = dp.findIndex(t => t.val === ':');
+                bounds.push({ lo: Math.trunc(Number(await evalExpr(dp.slice(0, col)))), hi: Math.trunc(Number(await evalExpr(dp.slice(col + 1)))) });
+              }
+              scope.vars.set(part[0].norm, { name: part[0].val, type: s.varType, isArr: true, val: makeArray(s.varType, bounds) });
+            } else {
+              scope.vars.set(part[0].norm, { name: part[0].val, type: s.varType, isArr: false, val: defaultValForType(s.varType) });
+            }
+          }
+          updateInspector(); return null;
+        }
+        if (s.kind === 'assign') {
+          const val = await evalExpr(s.rhs), entry = lookupVar(s.lhs[0].norm);
+          if (!entry) throw new Error(`Необъявленная величина: ${s.lhs[0].val}`);
+          if (s.lhs.length > 1 && s.lhs[1].val === '[') {
+            const bc = s.lhs.findIndex(t => t.val === ']');
+            const idxs = []; for (const ip of splitTopLevel(s.lhs.slice(2, bc), ',')) idxs.push(Math.trunc(Number(await evalExpr(ip))));
+            entry.val.set(idxs, entry.type === 'цел' ? Math.trunc(Number(val)) : val);
+          } else entry.val = entry.type === 'цел' ? Math.trunc(Number(val)) : val;
+          marginAnnotations[s.line] = { text: `${s.lhs[0].val}=${formatVal(entry.val)}`, kind: 'val' };
+          updateInspector(); return null;
+        }
+        if (s.kind === 'output') {
+          setDrawerExpanded(true); switchBottomTab('console');
+          let lineStr = '';
+          for (const part of splitTopLevel(s.args, ',')) {
+            if (part.length === 1 && part[0].type === 'ID' && part[0].norm === 'нс') { consoleAppend('\n', 'con-out'); continue; }
+            const cp = splitTopLevel(part, ':'), val = await evalExpr(cp[0]);
+            let str = formatVal(val);
+            if (cp.length >= 3 && typeof val === 'number') str = val.toFixed(Math.trunc(Number(await evalExpr(cp[2])))).padStart(Math.trunc(Number(await evalExpr(cp[1]))), ' ');
+            else if (cp.length === 2) str = str.padStart(Math.trunc(Number(await evalExpr(cp[1]))), ' ');
+            consoleAppend(str, 'con-out'); lineStr += str;
+          }
+          if (lineStr) marginAnnotations[s.line] = { text: lineStr.trim(), kind: 'out' };
+          return null;
+        }
+        if (s.kind === 'input') {
+          for (const part of splitTopLevel(s.args, ',')) {
+            const entry = lookupVar(part[0].norm);
+            if (!entry) throw new Error(`Необъявленная величина: ${part[0].val}`);
+            const raw = await requestInput(part[0].val);
+            entry.val = entry.type === 'цел' ? (parseInt(raw, 10) || 0) : entry.type === 'вещ' ? (parseFloat(raw) || 0) : entry.type === 'лог' ? (normWord(raw.trim()) === 'да' || raw.trim() === '1') : raw;
+            updateInspector();
+          }
+          return null;
+        }
+        if (s.kind === 'assert') { if (!Boolean(await evalExpr(s.expr))) throw new Error(`Нарушено "${s.sub}"!`); return null; }
+        if (s.kind === 'exit') return 'EXIT';
+        if (s.kind === 'if') {
+          const c = Boolean(await evalExpr(s.cond));
+          marginAnnotations[s.line] = { text: c ? 'да' : 'нет', kind: 'val' };
+          return await execBlock(c ? s.thenBranch : s.elseBranch, depth);
+        }
+        if (s.kind === 'choice') {
+          for (const cs of s.cases) if (Boolean(await evalExpr(cs.cond))) { marginAnnotations[cs.line] = { text: 'да', kind: 'val' }; return await execBlock(cs.body, depth); }
+          return await execBlock(s.elseBranch, depth);
+        }
+        if (s.kind === 'loop') {
+          if (s.loopType === 'times') {
+            const n = Math.trunc(Number(await evalExpr(s.countExpr)));
+            for (let k = 0; k < n; k++) if (await execBlock(s.body, depth) === 'EXIT') break;
+          } else if (s.loopType === 'while') {
+            let g = 0; while (Boolean(await evalExpr(s.cond))) { if (++g > 200000) throw new Error('Лимит итераций'); if (await execBlock(s.body, depth) === 'EXIT') break; }
+          } else if (s.loopType === 'until') {
+            let g = 0; do { if (++g > 200000) throw new Error('Лимит итераций'); if (await execBlock(s.body, depth) === 'EXIT') break; } while (!Boolean(await evalExpr(s.postCond)));
+          } else if (s.loopType === 'for') {
+            const entry = lookupVar(normWord(s.varName)); if (!entry) throw new Error(`Не объявлена "${s.varName}"`);
+            const from = Math.trunc(Number(await evalExpr(s.fromExpr))), to = Math.trunc(Number(await evalExpr(s.toExpr)));
+            const step = s.stepExpr ? Math.trunc(Number(await evalExpr(s.stepExpr))) : 1;
+            if (step === 0) throw new Error('Шаг цикла равен 0');
+            for (let k = from; step > 0 ? k <= to : k >= to; k += step) {
+              entry.val = k; marginAnnotations[s.line] = { text: `${s.varName}=${k}`, kind: 'val' };
+              if (await execBlock(s.body, depth) === 'EXIT') break;
+            }
+          } else {
+            let g = 0; while (true) { if (++g > 200000) throw new Error('Лимит итераций'); if (await execBlock(s.body, depth) === 'EXIT') break; }
+          }
+          return null;
+        }
+        if (s.kind === 'call') { await execCommand(s.toks); return null; }
+      } catch (err) {
+        if (err && err.__abort) throw err;
+        throw { line: s.line, msg: err.message || String(err) };
+      }
+      return null;
+    }
+
+    async function callAlg(alg, args) {
+      if (++ctx.callDepth > 200) throw new Error('Превышена глубина рекурсии');
+      const scope = { name: alg.name, vars: new Map() };
+      for (let i = 0; i < alg.params.length; i++) {
+        const pr = alg.params[i];
+        scope.vars.set(pr.norm, { name: pr.name, type: pr.type, isArr: pr.isArr, val: args[i] ?? defaultValForType(pr.type) });
+      }
+      if (alg.retType) scope.vars.set('знач', { name: 'знач', type: alg.retType, isArr: false, val: defaultValForType(alg.retType) });
+      ctx.scopes.push(scope);
+      try {
+        for (const a of alg.preAsserts) await execStmt(a, ctx.callDepth);
+        await execBlock(alg.body, ctx.callDepth);
+      } finally {
+        const retVal = alg.retType ? scope.vars.get('знач').val : undefined;
+        ctx.scopes.pop(); ctx.callDepth--;
+        if (alg.retType) return retVal;
+      }
+    }
+
+    try {
+      await callAlg(prog.algs[0], []);
+      const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+      stTime.textContent = `${elapsed} с`;
+      setStatus('', 'Выполнение завершено');
+      stErrMsg.textContent = 'Ошибок нет';
+    } catch (e) {
+      if (e && e.__abort) { setStatus('', 'Остановлено'); }
+      else {
+        const line = e.line || currentExecLine || 1, msg = e.msg || e.message || String(e);
+        liveErrors = [{ line, msg }]; renderErrors();
+        consoleAppend(`\nОшибка (стр. ${line}): ${msg}\n`, 'con-err');
+        setStatus('error', 'Ошибка выполнения');
+        stErrMsg.textContent = `Стр ${line}: ${msg}`;
+        setDrawerExpanded(true); switchBottomTab('errors');
+      }
+    } finally {
+      currentExecLine = null; runtime = null; updateButtons(false, false); renderEditor();
+    }
+  }
+
+  function stopProgram() {
+    if (!runtime) return;
+    runtime.aborted = true;
+    if (runtime.cancelInput) runtime.cancelInput();
+    if (runtime.stepResolve) { const r = runtime.stepResolve; runtime.stepResolve = null; r(); }
+  }
+  function togglePause() {
+    if (!runtime) return;
+    if (runtime.paused) {
+      runtime.paused = false; runtime.mode = 'run';
+      if (runtime.stepResolve) { const r = runtime.stepResolve; runtime.stepResolve = null; r(); }
+      updateButtons(true, false); setStatus('running', 'Выполняется');
+    } else {
+      runtime.paused = true; updateButtons(true, true); setStatus('paused', 'Пауза');
+    }
+  }
+
+  /* ================= SYNTAX CHECK & ERRORS ================= */
+  let synTimer = null;
+  function checkSyntaxDebounced() {
+    clearTimeout(synTimer);
+    synTimer = setTimeout(() => {
+      if (runtime) return;
+      liveErrors = parseProgram(editorInput.value).errors;
+      renderErrors(); renderEditor();
+    }, 280);
+  }
+  function getFixAdvice(err) {
+    const m = (err.msg || '').toLowerCase();
+    if (m.includes('разбился')) {
+      return {
+        tip: 'Робот попытался шагнуть сквозь стену или за границу поля. Перед движением проверяйте условие свободы нужной стороны.',
+        example: 'нц пока снизу свободно\n  вниз\nкц'
+      };
+    }
+    if (m.includes('не хватает "кон"') || m.includes('отсутствует "кон"')) {
+      return {
+        tip: 'Каждый алгоритм, начинающийся с «алг ... нач», должен заканчиваться словом «кон». Проверьте парность всех блоков.',
+        example: 'алг Главный\nнач\n  вывод "Готово", нс\nкон'
+      };
+    }
+    if (m.includes('не закрыто "если"')) {
+      return {
+        tip: 'После веток «то» и «иначе» обязательно закройте условие ключевым словом «все».',
+        example: 'если сверху свободно то\n  вверх\nвсе'
+      };
+    }
+    if (m.includes('отсутствует "то"')) {
+      return {
+        tip: 'После условия в операторе «если» должно стоять слово «то».',
+        example: 'если x > 0 то\n  вывод x\nвсе'
+      };
+    }
+    if (m.includes('не закрыт цикл')) {
+      return {
+        tip: 'Каждый цикл «нц» нужно закрыть словом «кц» (или «кц_при условие»).',
+        example: 'нц 5 раз\n  вправо\nкц'
+      };
+    }
+    if (m.includes('не закрыт "выбор"')) {
+      return {
+        tip: 'Блок «выбор» должен завершаться словом «все».',
+        example: 'выбор\n  при x = 1: вывод "один"\n  иначе вывод "другое"\nвсе'
+      };
+    }
+    if (m.includes('ожидалось ":"')) {
+      return {
+        tip: 'В конструкции «выбор» после условия в ветке «при» обязательно ставится двоеточие.',
+        example: 'при x = 1: вывод "один"'
+      };
+    }
+    if (m.includes('ожидалось "нач"')) {
+      return {
+        tip: 'После строки заголовка алгоритма «алг ...» нужно написать слово «нач» на новой строке.',
+        example: 'алг Мой алгоритм\nнач\n  вывод "Привет", нс\nкон'
+      };
+    }
+    if (m.includes('необъявленная величина') || m.includes('не объявлена')) {
+      return {
+        tip: 'В КуМире каждую переменную нужно сначала объявить с типом (цел, вещ, лог, сим, лит) до использования.',
+        example: 'цел i, сумма\nсумма := 0'
+      };
+    }
+    if (m.includes('неизвестная команда') || m.includes('неизвестная функция')) {
+      return {
+        tip: 'Проверьте орфографию команды и убедитесь, что в начале программы подключён нужный исполнитель.',
+        example: 'использовать Робот\n| или: Чертёжник, Черепаха, Кузнечик, Водолей'
+      };
+    }
+    if (m.includes('деление на ноль')) {
+      return {
+        tip: 'Знаменатель или делитель равен 0. Добавьте проверку перед делением (/, div, mod).',
+        example: 'если b <> 0 то\n  c := a / b\nвсе'
+      };
+    }
+    if (m.includes('индекс') && m.includes('вне')) {
+      return {
+        tip: 'Индекс массива вышел за указанные при объявлении границы [начало:конец]. Проверьте диапазон цикла.',
+        example: 'цел таб a[1:10]\nнц для i от 1 до 10\n  a[i] := i\nкц'
+      };
+    }
+    if (m.includes('незакрытая строка')) {
+      return {
+        tip: 'Текст в кавычках должен быть открыт и закрыт одинаковыми кавычками ("..." или \'...\').',
+        example: 'вывод "Привет, мир!", нс'
+      };
+    }
+    if (m.includes('шаг цикла равен 0')) {
+      return {
+        tip: 'В цикле «нц для i от a до b шаг s» значение шага не может быть равно нулю.',
+        example: 'нц для i от 10 до 1 шаг -1'
+      };
+    }
+    if (m.includes('лимит итераций')) {
+      return {
+        tip: 'Цикл стал бесконечным. Убедитесь, что внутри цикла меняется переменная из условия выхода.',
+        example: 'нц пока x < 10\n  x := x + 1\nкц'
+      };
+    }
+    if (m.includes('глубина рекурсии')) {
+      return {
+        tip: 'Рекурсивный алгоритм вызывает сам себя без остановки. Добавьте базовый случай выхода (условие «если»).',
+        example: 'если n <= 1 то знач := 1 все'
+      };
+    }
+    if (m.includes('нарушено')) {
+      return {
+        tip: 'Условие в проверке «утв / дано / надо» оказалось ложным. Проверьте значения переменных перед этой строкой.',
+        example: 'вывод "Текущее значение: ", x, нс'
+      };
+    }
+    return {
+      tip: 'Внимательно проверьте синтаксис указанной строки: парность скобок, кавычек, ключевые слова и пробелы вокруг операторов.',
+      example: 'алг Пример\nнач\n  вывод "ОК", нс\nкон'
+    };
+  }
+
+  function renderErrors() {
+    const fixList = $('fixList');
+    if (!liveErrors.length) {
+      errorsList.innerHTML = '<div class="con-sys">Ошибок нет.</div>';
+      if (fixList) fixList.innerHTML = '<div class="con-sys">Ошибок нет — здесь появятся подсказки, как исправить любую ошибку в коде.</div>';
+      errBadge.style.display = 'none';
+      if (!runtime) stErrMsg.textContent = 'Ошибок нет';
+      return;
+    }
+    errBadge.style.display = 'inline-block';
+    errBadge.textContent = String(liveErrors.length);
+    stErrMsg.textContent = `Ошибок: ${liveErrors.length}`;
+    errorsList.innerHTML = liveErrors.map(e =>
+      `<div class="err-item" data-errline="${e.line}"><span class="err-line">Стр ${e.line}:</span><span>${escapeHtml(e.msg)}</span></div>`
+    ).join('');
+    if (fixList) {
+      fixList.innerHTML = liveErrors.map(e => {
+        const adv = getFixAdvice(e);
+        return `<div class="fix-card">
+          <div class="fix-card-title">Строка ${e.line}: ${escapeHtml(e.msg)}</div>
+          <div class="fix-card-tip">${escapeHtml(adv.tip)}</div>
+          <pre>${escapeHtml(adv.example)}</pre>
+        </div>`;
+      }).join('');
+    }
+  }
+  errorsList.addEventListener('click', e => {
+    const item = e.target.closest('.err-item'); if (!item) return;
+    const ln = Number(item.dataset.errline), lines = editorInput.value.split('\n');
+    let pos = 0; for (let i = 0; i < ln - 1 && i < lines.length; i++) pos += lines[i].length + 1;
+    editorInput.focus(); editorInput.setSelectionRange(pos, pos); renderEditor();
+  });
+
+  /* ================= UI WIRING ================= */
+  function switchBottomTab(name) {
+    document.querySelectorAll('.dtab').forEach(t => t.classList.toggle('active', t.dataset.btab === name));
+    document.querySelectorAll('.bottom-pane .tab-panel').forEach(p => p.classList.toggle('active', p.id === 'btab-' + name));
+  }
+  document.querySelectorAll('.dtab').forEach(t => t.addEventListener('click', () => {
+    switchBottomTab(t.dataset.btab);
+    if (!drawerExpanded) setDrawerExpanded(true);
+  }));
+  btnToggleDrawer.addEventListener('click', () => setDrawerExpanded(!drawerExpanded));
+  document.querySelectorAll('#execTabs .etab').forEach(t => t.addEventListener('click', () => switchExec(t.dataset.exec)));
+  document.querySelectorAll('[data-exec-tb]').forEach(b => b.addEventListener('click', () => switchExec(b.dataset.execTb)));
+
+  document.querySelectorAll('.menu-item').forEach(mi => {
+    mi.querySelector('.menu-trigger').addEventListener('click', e => {
+      e.stopPropagation();
+      const wasOpen = mi.classList.contains('open');
+      document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('open'));
+      if (!wasOpen) mi.classList.add('open');
+    });
+  });
+  document.addEventListener('click', () => document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('open')));
+
+  function downloadFile(name, content) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 400);
+  }
+  function handleAction(action) {
+    switch (action) {
+      case 'new':
+        stopProgram(); editorInput.value = 'алг \nнач\n  \nкон\n';
+        currentFileName = 'Новая программа.kum'; document.title = 'Новая программа — КуМир';
+        clearConsole(); renderEditor(); checkSyntaxDebounced(); break;
+      case 'open': $('fileOpenInput').click(); break;
+      case 'save': downloadFile(currentFileName, editorInput.value); showToast('Сохранено'); break;
+      case 'saveTxt': downloadFile(currentFileName.replace(/\.kum$/i, '') + '.txt', editorInput.value); break;
+      case 'clearOut': clearConsole(); break;
+      case 'undo': document.execCommand('undo'); renderEditor(); break;
+      case 'redo': document.execCommand('redo'); renderEditor(); break;
+      case 'cut': document.execCommand('cut'); renderEditor(); break;
+      case 'copy': document.execCommand('copy'); showToast('Скопировано'); break;
+      case 'find': $('findModal').classList.add('open'); $('findText').focus(); break;
+      case 'autoIndent': autoIndentCode(); break;
+      case 'toggleComment': {
+        const s = editorInput.selectionStart, val = editorInput.value;
+        const ls = val.lastIndexOf('\n', s - 1) + 1, le = val.indexOf('\n', s), end = le === -1 ? val.length : le;
+        const ln = val.slice(ls, end);
+        editorInput.value = val.slice(0, ls) + (ln.trimStart().startsWith('|') ? ln.replace(/^(\s*)\|\s?/, '$1') : '| ' + ln) + val.slice(end);
+        renderEditor(); checkSyntaxDebounced(); break;
+      }
+      case 'fontInc': editorFontSize = Math.min(22, editorFontSize + 1); document.documentElement.style.setProperty('--editor-fs', editorFontSize + 'px'); document.documentElement.style.setProperty('--editor-lh', Math.round(editorFontSize * 1.5) + 'px'); renderEditor(); break;
+      case 'fontDec': editorFontSize = Math.max(11, editorFontSize - 1); document.documentElement.style.setProperty('--editor-fs', editorFontSize + 'px'); document.documentElement.style.setProperty('--editor-lh', Math.round(editorFontSize * 1.5) + 'px'); renderEditor(); break;
+      case 'run': runProgram('run'); break;
+      case 'runFast': runProgram('fast'); break;
+      case 'stepInto': runProgram('stepInto'); break;
+      case 'stepOver': runProgram('stepOver'); break;
+      case 'pause': togglePause(); break;
+      case 'stop': stopProgram(); break;
+      case 'toggleDrawer': setDrawerExpanded(!drawerExpanded); break;
+      case 'showVars': setDrawerExpanded(true); switchBottomTab('vars'); break;
+      case 'toggleMargin': showMargin = !showMargin; editorMargin.style.display = showMargin ? 'block' : 'none'; break;
+      case 'toggleRobotEdit':
+        switchExec('robot'); robotState.editMode = !robotState.editMode;
+        $('btnRobotEdit').classList.toggle('active', robotState.editMode);
+        $('robotEditHint').classList.toggle('active', robotState.editMode); break;
+      case 'robotReset': resetRobot(); break;
+      case 'robotSave':
+        downloadFile('обстановка.fil.json', JSON.stringify({ rows: robotState.rows, cols: robotState.cols, r: robotState.startR, c: robotState.startC, painted: [...robotState.startPainted], hWalls: [...robotState.hWalls], vWalls: [...robotState.vWalls], labels: robotState.labels }, null, 2)); break;
+      case 'robotLoad': $('filLoadInput').click(); break;
+      case 'toggleTheme': {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        document.documentElement.dataset.theme = dark ? '' : 'dark';
+        try { localStorage.setItem('kumir_theme', dark ? 'light' : 'dark'); } catch {}
+        redrawActiveExec(); break;
+      }
+      case 'showHelp': $('helpModal').classList.add('open'); break;
+      case 'showAbout': $('aboutModal').classList.add('open'); break;
+    }
+  }
+
+  document.querySelectorAll('[data-action]').forEach(el => el.addEventListener('click', () => {
+    document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('open'));
+    handleAction(el.dataset.action);
+  }));
+  document.querySelectorAll('[data-insert]').forEach(el => el.addEventListener('click', () => {
+    document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('open'));
+    insertAtCursor(SNIPPETS[el.dataset.insert] || '');
+  }));
+  document.querySelectorAll('[data-exec]').forEach(el => el.addEventListener('click', () => {
+    document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('open'));
+    switchExec(el.dataset.exec);
+  }));
+  document.querySelectorAll('[data-example]').forEach(el => el.addEventListener('click', () => {
+    document.querySelectorAll('.menu-item').forEach(x => x.classList.remove('open'));
+    const ex = EXAMPLES[el.dataset.example]; if (!ex) return;
+    stopProgram(); editorInput.value = ex.code;
+    currentFileName = ex.file || (el.dataset.example + '.kum');
+    document.title = `${currentFileName} — КуМир`;
+    if (ex.preset) { $('robotPreset').value = ex.preset; loadRobotPreset(ex.preset); }
+    switchExec(ex.exec || 'robot');
+    clearConsole(); liveErrors = []; renderErrors(); renderEditor();
+  }));
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.remove('open')));
+  document.querySelectorAll('.modal-backdrop').forEach(bg => bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); }));
+
+  $('fileOpenInput').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { editorInput.value = String(rd.result); currentFileName = f.name; document.title = `${f.name} — КуМир`; renderEditor(); checkSyntaxDebounced(); };
+    rd.readAsText(f); e.target.value = '';
+  });
+  $('filLoadInput').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const d = JSON.parse(String(rd.result));
+        robotState.rows = d.rows || 9; robotState.cols = d.cols || 11;
+        robotState.r = d.r || 0; robotState.c = d.c || 0;
+        robotState.painted = new Set(d.painted || []); robotState.hWalls = new Set(d.hWalls || []);
+        robotState.vWalls = new Set(d.vWalls || []); robotState.labels = d.labels || {};
+        cloneRobotToStart(); drawRobot(); showToast('Обстановка загружена');
+      } catch { showToast('Ошибка файла обстановки'); }
+    };
+    rd.readAsText(f); e.target.value = '';
+  });
+
+  $('btnRobotEdit').addEventListener('click', () => handleAction('toggleRobotEdit'));
+  $('robotPreset').addEventListener('change', e => loadRobotPreset(e.target.value));
+  $('btnRobotReset').addEventListener('click', resetRobot);
+  $('btnRobotApplySize').addEventListener('click', () => {
+    robotState.rows = Math.max(3, Math.min(20, Number($('robotRows').value) || 9));
+    robotState.cols = Math.max(3, Math.min(20, Number($('robotCols').value) || 11));
+    robotState.r = Math.min(robotState.r, robotState.rows - 1);
+    robotState.c = Math.min(robotState.c, robotState.cols - 1);
+    cloneRobotToStart(); drawRobot();
+  });
+  $('btnDrawerReset').addEventListener('click', () => resetDrawer(false));
+  $('btnDrawerClear').addEventListener('click', () => resetDrawer(true));
+  $('drawerZoom').addEventListener('input', e => { drawerState.zoom = Number(e.target.value); drawDrawer(); });
+  $('btnDrawerCenter').addEventListener('click', () => { drawerState.panX = 0; drawerState.panY = 0; drawDrawer(); });
+  $('btnTurtleReset').addEventListener('click', () => resetTurtle(false));
+  $('btnTurtleClear').addEventListener('click', () => resetTurtle(true));
+  $('turtleZoom').addEventListener('input', e => { turtleState.zoom = Number(e.target.value); drawTurtle(); });
+  $('btnHopperReset').addEventListener('click', resetHopper);
+  $('hopperStart').addEventListener('change', e => { hopperState.start = Number(e.target.value) || 0; resetHopper(); });
+  $('btnHopperLeft').addEventListener('click', () => { hopperState.pos--; drawHopper(); });
+  $('btnHopperRight').addEventListener('click', () => { hopperState.pos++; drawHopper(); });
+  $('btnWaterReset').addEventListener('click', resetWater);
+  $('btnWaterApply').addEventListener('click', () => {
+    waterState.cap.A = Math.max(1, Number($('waterCapA').value) || 5);
+    waterState.cap.B = Math.max(1, Number($('waterCapB').value) || 3);
+    waterState.cap.C = Math.max(0, Number($('waterCapC').value) || 0);
+    resetWater();
+  });
+
+  editorGutter.addEventListener('click', e => {
+    const gl = e.target.closest('.gutter-line'); if (!gl) return;
+    const ln = Number(gl.dataset.line);
+    activeBreakpoints.has(ln) ? activeBreakpoints.delete(ln) : activeBreakpoints.add(ln);
+    renderEditor();
+  });
+
+  // Focus border effect (authentic KuMir active blue frame)
+  editorInput.addEventListener('focus', () => editorFrame.classList.add('focused'));
+  editorInput.addEventListener('blur', () => editorFrame.classList.remove('focused'));
+  editorInput.addEventListener('input', () => { checkSyntaxDebounced(); renderEditor(); });
+  editorInput.addEventListener('click', renderEditor);
+  editorInput.addEventListener('keyup', renderEditor);
+  editorScroll.addEventListener('scroll', syncScroll);
+  editorInput.addEventListener('keydown', e => {
+    if (/[а-яА-ЯёЁ]/.test(e.key)) stLang.textContent = 'rus';
+    else if (/^[a-zA-Z]$/.test(e.key)) stLang.textContent = 'lat';
+    if (e.key === 'Tab') { e.preventDefault(); insertAtCursor('  '); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      const s = editorInput.selectionStart, ls = editorInput.value.lastIndexOf('\n', s - 1) + 1;
+      const curLine = editorInput.value.slice(ls, s), indent = (curLine.match(/^\s*/) || [''])[0];
+      const extra = /^(нач|нц\b|если\b.*\bто$|иначе$|выбор$)/i.test(curLine.trim()) ? '  ' : '';
+      insertAtCursor('\n' + indent + extra);
+    }
+  });
+
+  // Find / Replace
+  $('btnFindNext').addEventListener('click', () => {
+    const q = $('findText').value; if (!q) return;
+    const idx = editorInput.value.indexOf(q, editorInput.selectionEnd);
+    const found = idx !== -1 ? idx : editorInput.value.indexOf(q);
+    if (found !== -1) { editorInput.focus(); editorInput.setSelectionRange(found, found + q.length); renderEditor(); }
+    else showToast('Не найдено');
+  });
+  $('btnReplaceOne').addEventListener('click', () => {
+    const q = $('findText').value, r = $('replaceText').value; if (!q) return;
+    if (editorInput.value.slice(editorInput.selectionStart, editorInput.selectionEnd) === q) insertAtCursor(r);
+    $('btnFindNext').click();
+  });
+  $('btnReplaceAll').addEventListener('click', () => {
+    const q = $('findText').value, r = $('replaceText').value; if (!q) return;
+    const cnt = editorInput.value.split(q).length - 1;
+    editorInput.value = editorInput.value.split(q).join(r);
+    renderEditor(); checkSyntaxDebounced(); showToast(`Заменено: ${cnt}`);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'F9') { e.preventDefault(); runProgram(e.shiftKey ? 'fast' : 'run'); }
+    else if (e.key === 'F8') { e.preventDefault(); runProgram('stepInto'); }
+    else if (e.key === 'F7') { e.preventDefault(); runProgram('stepOver'); }
+    else if (e.key === 'F12') { e.preventDefault(); setDrawerExpanded(!drawerExpanded); }
+    else if (e.key === 'F1') { e.preventDefault(); $('helpModal').classList.add('open'); }
+    else if (e.key === 'Escape') {
+      if (runtime) stopProgram();
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); handleAction('save'); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') { e.preventDefault(); autoIndentCode(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key === '/') { e.preventDefault(); handleAction('toggleComment'); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); handleAction('find'); }
+  });
+
+  // Resizers
+  (function initResizers() {
+    const rv = $('resizerV'), rh = $('resizerH');
+    rv.addEventListener('mousedown', e => {
+      e.preventDefault(); rv.classList.add('dragging');
+      const onMove = ev => {
+        const rect = $('mainArea').getBoundingClientRect();
+        const pct = Math.max(25, Math.min(75, ((ev.clientX - rect.left) / rect.width) * 100));
+        $('leftPane').style.flex = `0 0 ${pct}%`; $('rightPane').style.flex = `1 1 ${100 - pct}%`;
+        redrawActiveExec(); renderEditor();
+      };
+      const onUp = () => { rv.classList.remove('dragging'); window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+      window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+    });
+    rh.addEventListener('mousedown', e => {
+      e.preventDefault(); rh.classList.add('dragging');
+      if (!drawerExpanded) setDrawerExpanded(true);
+      const onMove = ev => {
+        const rect = $('leftPane').getBoundingClientRect();
+        const h = Math.max(70, Math.min(rect.height - 140, rect.bottom - ev.clientY));
+        bottomPane.style.height = h + 'px'; renderEditor();
+      };
+      const onUp = () => { rh.classList.remove('dragging'); window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+      window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
+    });
+  })();
+
+  window.addEventListener('resize', () => { redrawActiveExec(); renderEditor(); });
+
+  /* ================= AUTO-SAVE & SESSION RESTORE ================= */
+  const SESSION_KEY = 'kumir_saved_session_v1';
+  let saveTimer = null;
+  let suppressSave = false;
+
+  function buildSessionData() {
+    return {
+      savedAt: Date.now(),
+      fileName: currentFileName,
+      code: editorInput.value,
+      activeExec,
+      breakpoints: [...activeBreakpoints],
+      robot: {
+        rows: robotState.rows,
+        cols: robotState.cols,
+        r: robotState.startR,
+        c: robotState.startC,
+        painted: [...robotState.startPainted],
+        hWalls: [...robotState.hWalls],
+        vWalls: [...robotState.vWalls],
+        labels: robotState.labels
+      },
+      drawer: {
+        lines: drawerState.lines,
+        texts: drawerState.texts,
+        zoom: drawerState.zoom
+      },
+      turtle: {
+        lines: turtleState.lines,
+        zoom: turtleState.zoom
+      },
+      hopper: {
+        start: hopperState.start,
+        pos: hopperState.pos,
+        painted: [...hopperState.painted]
+      },
+      water: {
+        cap: waterState.cap,
+        vol: waterState.vol
+      }
+    };
+  }
+
+  function saveSessionNow() {
+    if (suppressSave || runtime) return;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(buildSessionData()));
+    } catch {}
+  }
+
+  function scheduleSave() {
+    if (suppressSave) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveSessionNow, 450);
+  }
+
+  function applySessionData(d) {
+    suppressSave = true;
+    try {
+      if (typeof d.code === 'string') editorInput.value = d.code;
+      if (d.fileName) {
+        currentFileName = d.fileName;
+        document.title = `${currentFileName} — КуМир`;
+      }
+      if (Array.isArray(d.breakpoints)) activeBreakpoints = new Set(d.breakpoints);
+      if (d.robot) {
+        robotState.rows = d.robot.rows || 9;
+        robotState.cols = d.robot.cols || 11;
+        robotState.r = d.robot.r ?? 1;
+        robotState.c = d.robot.c ?? 1;
+        robotState.painted = new Set(d.robot.painted || []);
+        robotState.hWalls = new Set(d.robot.hWalls || []);
+        robotState.vWalls = new Set(d.robot.vWalls || []);
+        robotState.labels = d.robot.labels || {};
+        robotState.crashed = false;
+        robotState.crashMsg = '';
+        $('robotRows').value = robotState.rows;
+        $('robotCols').value = robotState.cols;
+        cloneRobotToStart();
+      }
+      if (d.drawer) {
+        drawerState.lines = Array.isArray(d.drawer.lines) ? d.drawer.lines : [];
+        drawerState.texts = Array.isArray(d.drawer.texts) ? d.drawer.texts : [];
+        if (d.drawer.zoom) { drawerState.zoom = d.drawer.zoom; $('drawerZoom').value = d.drawer.zoom; }
+      }
+      if (d.turtle) {
+        turtleState.lines = Array.isArray(d.turtle.lines) ? d.turtle.lines : [];
+        if (d.turtle.zoom) { turtleState.zoom = d.turtle.zoom; $('turtleZoom').value = d.turtle.zoom; }
+      }
+      if (d.hopper) {
+        hopperState.start = d.hopper.start ?? 0;
+        hopperState.pos = d.hopper.pos ?? hopperState.start;
+        hopperState.painted = new Set(d.hopper.painted || []);
+        $('hopperStart').value = hopperState.start;
+      }
+      if (d.water && d.water.cap) {
+        waterState.cap = { A: d.water.cap.A ?? 5, B: d.water.cap.B ?? 3, C: d.water.cap.C ?? 8 };
+        waterState.vol = d.water.vol ? { A: d.water.vol.A ?? 0, B: d.water.vol.B ?? 0, C: d.water.vol.C ?? 0 } : { A: 0, B: 0, C: 0 };
+        $('waterCapA').value = waterState.cap.A;
+        $('waterCapB').value = waterState.cap.B;
+        $('waterCapC').value = waterState.cap.C;
+      }
+      switchExec(d.activeExec || 'robot');
+      renderEditor();
+      checkSyntaxDebounced();
+      redrawActiveExec();
+    } finally {
+      suppressSave = false;
+    }
+  }
+
+  // Trigger auto-save on user edits
+  editorInput.addEventListener('input', scheduleSave);
+  $('robotCanvas').addEventListener('pointerup', scheduleSave);
+  $('robotCanvas').addEventListener('click', scheduleSave);
+  $('robotCanvas').addEventListener('dblclick', scheduleSave);
+  $('robotPreset').addEventListener('change', scheduleSave);
+  $('btnRobotApplySize').addEventListener('click', scheduleSave);
+  $('btnWaterApply').addEventListener('click', scheduleSave);
+  $('hopperStart').addEventListener('change', scheduleSave);
+  $('btnHopperLeft').addEventListener('click', scheduleSave);
+  $('btnHopperRight').addEventListener('click', scheduleSave);
+  $('editorGutter').addEventListener('click', scheduleSave);
+  window.addEventListener('beforeunload', saveSessionNow);
+
+  try { if (localStorage.getItem('kumir_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+  loadRobotPreset('oge');
+  editorInput.value = EXAMPLES.robot_oge.code;
+  renderEditor();
+  checkSyntaxDebounced();
+  setTimeout(redrawActiveExec, 40);
+
+  // Check if a previous session exists on this device
+  let pendingSession = null;
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.code === 'string') {
+        pendingSession = parsed;
+      }
+    }
+  } catch {}
+  if (pendingSession) {
+    const dt = pendingSession.savedAt ? new Date(pendingSession.savedAt).toLocaleString('ru-RU') : '';
+    const fn = pendingSession.fileName || 'Новая программа.kum';
+    $('restoreMeta').textContent = `Файл: ${fn}${dt ? ' · сохранено ' + dt : ''}`;
+    $('restoreModal').classList.add('open');
+  }
+  $('btnRestoreConfirm').addEventListener('click', () => {
+    $('restoreModal').classList.remove('open');
+    if (pendingSession) {
+      applySessionData(pendingSession);
+      showToast('Предыдущая сессия восстановлена');
+    }
+    pendingSession = null;
+  });
+  $('btnRestoreDiscard').addEventListener('click', () => {
+    $('restoreModal').classList.remove('open');
+    pendingSession = null;
+    try { localStorage.removeItem(SESSION_KEY); } catch {}
+    showToast('Начата новая сессия');
+  });
+})();
+</script>
+</body>
+</html>
